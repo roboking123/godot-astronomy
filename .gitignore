@@ -1,14 +1,29 @@
 # Godot
 .godot/
-*.import
+*.tmp
 export_presets.cfg
 
-# OS
+# 測試截圖（目錄本身留 .gdignore）
+test_shots/*
+!test_shots/.gdignore
+
+# 錯誤收集與本機暫存
+error_sink*.json*
+
+# Python
+__pycache__/
+*.pyc
+
+# 編輯器、工具與系統
+.vscode/
+.claude/worktrees/
 .DS_Store
 Thumbs.db
+
+# 專案專屬
+*.import
+
 desktop.ini
 
-# IDE
-.vscode/
 *.swp
 *.swo
