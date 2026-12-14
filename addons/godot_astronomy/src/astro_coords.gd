@@ -1,43 +1,41 @@
 class_name AstroCoords
-## Coordinate systems — nutation, precession, sidereal time, observer position, horizon
-## Ported from cosinekitty/astronomy (MIT License)
+## Coordinate systems: nutation, precession, sidereal time, observer position, and horizon.
+## Ported from cosinekitty/astronomy (MIT License).
 
-# ─── Precession/nutation rotation direction ───
-const FROM_2000: int = 0  ## J2000 → of-date
-const INTO_2000: int = 1  ## of-date → J2000
+const FROM_2000: int = 0  ## J2000 -> of-date
+const INTO_2000: int = 1  ## of-date -> J2000
 
 
-## Obliquity + nutation result (returned by e_tilt)
+## Obliquity and nutation result returned by e_tilt().
 class Tilt extends RefCounted:
-	var mobl: float   ## Mean obliquity (degrees)
-	var tobl: float   ## True obliquity (degrees) = mobl + obliquity nutation
-	var dpsi: float   ## Longitude nutation (arcseconds)
-	var deps: float   ## Obliquity nutation (arcseconds)
-	var ee: float     ## Equation of the equinoxes (seconds)
+	var mobl: float  ## Mean obliquity (degrees)
+	var tobl: float  ## True obliquity (degrees) = mobl + obliquity nutation
+	var dpsi: float  ## Longitude nutation (arcseconds)
+	var deps: float  ## Obliquity nutation (arcseconds)
+	var ee: float  ## Equation of the equinoxes (seconds)
 
 
-## Right ascension and declination (returned by vector2radec)
+## Right ascension and declination returned by vector2radec().
 class RaDec extends RefCounted:
-	var ra: float     ## Right ascension (hours)
-	var dec: float    ## Declination (degrees)
-	var dist: float   ## Distance (AU)
+	var ra: float  ## Right ascension (hours)
+	var dec: float  ## Declination (degrees)
+	var dist: float  ## Distance (AU)
 
 
-## Horizontal coordinates (returned by horizon)
+## Horizontal coordinates returned by horizon().
 class HorizonCoord extends RefCounted:
-	var azimuth: float   ## Azimuth (degrees, N=0 E=90)
+	var azimuth: float  ## Azimuth (degrees, N=0 E=90)
 	var altitude: float  ## Altitude (degrees, includes atmospheric refraction)
 
 
-## Ecliptic coordinates (returned by ecliptic)
+## Ecliptic coordinates returned by ecliptic().
 class EclipticCoord extends RefCounted:
-	var elon: float   ## Ecliptic longitude (degrees)
-	var elat: float   ## Ecliptic latitude (degrees)
+	var elon: float  ## Ecliptic longitude (degrees)
+	var elat: float  ## Ecliptic latitude (degrees)
 
 
-## IAU2000b truncated nutation model — 5 major terms manually expanded
-## Writes nutation angles psi (longitude) and eps (obliquity) into the time object
-## Uses is_nan() for cache detection, not == NAN (IEEE 754: NAN != NAN)
+#region Nutation & Obliquity
+## IAU2000B truncated 5-term nutation model; caches psi and eps into time.
 static func iau2000b(time: AstroTime.Moment) -> void:
 	if not is_nan(time.psi):
 		return
@@ -48,41 +46,45 @@ static func iau2000b(time: AstroTime.Moment) -> void:
 	var d: float = fmod(1072260.70369 + t * 1602961601.2090, AstroTime.ASEC360) * AstroTime.ASEC2RAD
 	var om: float = fmod(450160.398036 - t * 6962890.5431, AstroTime.ASEC360) * AstroTime.ASEC2RAD
 
-	# ── Term 1: Omega ──
+	# Term 1: Omega
 	var sarg: float = sin(om)
 	var carg: float = cos(om)
 	var dp: float = (-172064161.0 - 174666.0 * t) * sarg + 33386.0 * carg
 	var de: float = (92052331.0 + 9086.0 * t) * carg + 15377.0 * sarg
 
-	# ── Term 2: 2(F - D + Omega) ──
+	# Term 2: 2(F - D + Omega)
 	var arg: float = 2.0 * (f - d + om)
-	sarg = sin(arg); carg = cos(arg)
+	sarg = sin(arg)
+	carg = cos(arg)
 	dp += (-13170906.0 - 1675.0 * t) * sarg - 13696.0 * carg
 	de += (5730336.0 - 3015.0 * t) * carg - 4587.0 * sarg
 
-	# ── Term 3: 2(F + Omega) ──
+	# Term 3: 2(F + Omega)
 	arg = 2.0 * (f + om)
-	sarg = sin(arg); carg = cos(arg)
+	sarg = sin(arg)
+	carg = cos(arg)
 	dp += (-2276413.0 - 234.0 * t) * sarg + 2796.0 * carg
 	de += (978459.0 - 485.0 * t) * carg + 1374.0 * sarg
 
-	# ── Term 4: 2*Omega ──
+	# Term 4: 2*Omega
 	arg = 2.0 * om
-	sarg = sin(arg); carg = cos(arg)
+	sarg = sin(arg)
+	carg = cos(arg)
 	dp += (2074554.0 + 207.0 * t) * sarg - 698.0 * carg
 	de += (-897492.0 + 470.0 * t) * carg - 291.0 * sarg
 
-	# ── Term 5: l' (Sun mean anomaly) ──
-	sarg = sin(elp); carg = cos(elp)
+	# Term 5: l' (Sun mean anomaly)
+	sarg = sin(elp)
+	carg = cos(elp)
 	dp += (1475877.0 - 3633.0 * t) * sarg + 11817.0 * carg
 	de += (73871.0 - 184.0 * t) * carg - 1924.0 * sarg
 
-	# Unit conversion: 0.1 microarcseconds → arcseconds
+	# Convert from 0.1 microarcseconds to arcseconds.
 	time.psi = -0.000135 + (dp * 1.0e-7)
-	time.eps = +0.000388 + (de * 1.0e-7)
+	time.eps = 0.000388 + (de * 1.0e-7)
 
 
-## Mean obliquity of the ecliptic (degrees) — 5th-order polynomial
+## Mean obliquity of the ecliptic (degrees) via 5th-order polynomial.
 static func mean_obliq(tt: float) -> float:
 	var t: float = tt / 36525.0
 	var asec: float = (
@@ -95,11 +97,11 @@ static func mean_obliq(tt: float) -> float:
 	return asec / 3600.0
 
 
-## Combine nutation/obliquity info → {mobl, tobl, dpsi, deps, ee}
+## Combine nutation and obliquity info for a Moment.
 static func e_tilt(time: AstroTime.Moment) -> Tilt:
 	iau2000b(time)
 	var mobl: float = mean_obliq(time.tt)
-	var result: Tilt = Tilt.new()
+	var result := Tilt.new()
 	result.mobl = mobl
 	result.tobl = mobl + (time.eps / 3600.0)
 	result.dpsi = time.psi
@@ -108,7 +110,7 @@ static func e_tilt(time: AstroTime.Moment) -> Tilt:
 	return result
 
 
-## Earth Rotation Angle ERA (degrees)
+## Earth Rotation Angle ERA (degrees).
 static func era(ut: float) -> float:
 	var thet1: float = 0.7790572732640 + 0.00273781191135448 * ut
 	var thet3: float = fmod(ut, 1.0)
@@ -118,8 +120,7 @@ static func era(ut: float) -> float:
 	return theta
 
 
-## Greenwich Apparent Sidereal Time GAST (hours, includes equation of equinoxes ee)
-## Uses is_nan() for cache detection
+## Greenwich Apparent Sidereal Time GAST (hours, includes equation of equinoxes).
 static func sidereal_time(time: AstroTime.Moment) -> float:
 	if not is_nan(time.st):
 		return time.st
@@ -129,7 +130,7 @@ static func sidereal_time(time: AstroTime.Moment) -> float:
 	var theta: float = era(time.ut)
 	var st: float = (
 		eqeq + 0.014506
-		+ ((((- 0.0000000368 * t
+		+ ((((-0.0000000368 * t
 			- 0.000029956) * t
 			- 0.00000044) * t
 			+ 1.3915817) * t
@@ -142,31 +143,31 @@ static func sidereal_time(time: AstroTime.Moment) -> float:
 
 	time.st = gst
 	return gst
+#endregion
 
 
-## Precession rotation matrix 3x3 (returns flat Array, 9 elements, row-major)
+#region Frame Rotations
+## Precession 3x3 rotation matrix (flat 9-element row-major array).
 static func precession_rot(tt: float, dir: int) -> Array[float]:
 	var eps0: float = 84381.406
 	var t: float = tt / 36525.0
 
 	var psia: float = (
-		((((- 0.0000000951 * t
+		((((-0.0000000951 * t
 			+ 0.000132851) * t
 			- 0.00114045) * t
 			- 1.0790069) * t
 			+ 5038.481507) * t
 	)
-
 	var omegaa: float = (
-		(((((+ 0.0000003337) * t
+		((((0.0000003337 * t
 			- 0.000000467) * t
 			- 0.00772503) * t
 			+ 0.0512623) * t
 			- 0.025754) * t + eps0
 	)
-
 	var chia: float = (
-		((((- 0.0000000560 * t
+		((((-0.0000000560 * t
 			+ 0.000170663) * t
 			- 0.00121197) * t
 			- 2.3814292) * t
@@ -198,16 +199,12 @@ static func precession_rot(tt: float, dir: int) -> Array[float]:
 	var zz: float = -sc * cb * sa + cc * ca
 
 	if dir == INTO_2000:
-		# of-date → J2000 (transpose)
 		return [xx, yx, zx, xy, yy, zy, xz, yz, zz] as Array[float]
-	else:
-		# J2000 → of-date
-		return [xx, xy, xz, yx, yy, yz, zx, zy, zz] as Array[float]
+	return [xx, xy, xz, yx, yy, yz, zx, zy, zz] as Array[float]
 
 
-## Nutation rotation matrix 3x3
-## dir == FROM_2000: apply nutation (mean equator → true equator)
-## dir == INTO_2000: remove nutation (true equator → mean equator)
+## Nutation 3x3 rotation matrix.
+## FROM_2000 applies nutation (mean -> true equator); INTO_2000 removes it.
 static func nutation_rot(time: AstroTime.Moment, dir: int) -> Array[float]:
 	var tilt: Tilt = e_tilt(time)
 	var oblm: float = tilt.mobl * AstroTime.DEG2RAD
@@ -232,13 +229,30 @@ static func nutation_rot(time: AstroTime.Moment, dir: int) -> Array[float]:
 
 	if dir == FROM_2000:
 		return [xx, xy, xz, yx, yy, yz, zx, zy, zz] as Array[float]
-	else:
-		return [xx, yx, zx, xy, yy, zy, xz, yz, zz] as Array[float]
+	return [xx, yx, zx, xy, yy, zy, xz, yz, zz] as Array[float]
 
 
-## Vector3 x 3x3 matrix multiply — M^T * v (column-major multiply)
-## Matrix is row-major flat Array [r0c0, r0c1, r0c2, r1c0, r1c1, r1c2, r2c0, r2c1, r2c2]
-## but multiply takes each column dotted with vec — matches C original astronomy.c:1570-1575
+static func _precession_cached(time: AstroTime.Moment, dir: int) -> Array[float]:
+	if dir == FROM_2000:
+		if time._prec_from_2000.is_empty():
+			time._prec_from_2000 = precession_rot(time.tt, FROM_2000)
+		return time._prec_from_2000
+	if time._prec_into_2000.is_empty():
+		time._prec_into_2000 = precession_rot(time.tt, INTO_2000)
+	return time._prec_into_2000
+
+
+static func _nutation_cached(time: AstroTime.Moment, dir: int) -> Array[float]:
+	if dir == FROM_2000:
+		if time._nut_from_2000.is_empty():
+			time._nut_from_2000 = nutation_rot(time, FROM_2000)
+		return time._nut_from_2000
+	if time._nut_into_2000.is_empty():
+		time._nut_into_2000 = nutation_rot(time, INTO_2000)
+	return time._nut_into_2000
+
+
+## Multiply M^T * vec (matches astronomy.c column-dot convention on row-major flat arrays).
 static func rotate(vec: Vector3, rot: Array[float]) -> Vector3:
 	return Vector3(
 		rot[0] * vec.x + rot[3] * vec.y + rot[6] * vec.z,
@@ -247,23 +261,19 @@ static func rotate(vec: Vector3, rot: Array[float]) -> Vector3:
 	)
 
 
-## J2000 → of-date (precession + nutation in one step)
+## J2000 -> of-date (precession followed by nutation).
 static func j2000_to_ofdate(pos: Vector3, time: AstroTime.Moment) -> Vector3:
-	var prec: Array[float] = precession_rot(time.tt, FROM_2000)
-	var mean_pos: Vector3 = rotate(pos, prec)
-	var nut: Array[float] = nutation_rot(time, FROM_2000)
-	return rotate(mean_pos, nut)
+	var mean_pos: Vector3 = rotate(pos, _precession_cached(time, FROM_2000))
+	return rotate(mean_pos, _nutation_cached(time, FROM_2000))
 
 
-## of-date → J2000 (reverse: remove nutation first, then precession)
+## of-date -> J2000 (remove nutation, then remove precession).
 static func ofdate_to_j2000(pos: Vector3, time: AstroTime.Moment) -> Vector3:
-	var nut: Array[float] = nutation_rot(time, INTO_2000)
-	var mean_pos: Vector3 = rotate(pos, nut)
-	var prec: Array[float] = precession_rot(time.tt, INTO_2000)
-	return rotate(mean_pos, prec)
+	var mean_pos: Vector3 = rotate(pos, _nutation_cached(time, INTO_2000))
+	return rotate(mean_pos, _precession_cached(time, INTO_2000))
 
 
-## Ecliptic to equatorial (using given obliquity in degrees)
+## Ecliptic to equatorial using obliquity in degrees.
 static func _ecl2equ_vec(obl_deg: float, ecl: Vector3) -> Vector3:
 	var obl_rad: float = obl_deg * AstroTime.DEG2RAD
 	var cos_obl: float = cos(obl_rad)
@@ -275,7 +285,7 @@ static func _ecl2equ_vec(obl_deg: float, ecl: Vector3) -> Vector3:
 	)
 
 
-## Equatorial to ecliptic (using obliquity in radians), returns ecliptic cartesian
+## Equatorial to ecliptic using obliquity in radians.
 static func _equ_to_ecl_vec(obliq_rad: float, pos: Vector3) -> Vector3:
 	var cos_ob: float = cos(obliq_rad)
 	var sin_ob: float = sin(obliq_rad)
@@ -286,23 +296,12 @@ static func _equ_to_ecl_vec(obliq_rad: float, pos: Vector3) -> Vector3:
 	)
 
 
-## J2000 equatorial → true ecliptic of-date (ECT) → {elon, elat} (degrees)
-## Used for MoonPhase calculation
+## J2000 equatorial -> true ecliptic of-date (ECT) in degrees.
 static func ecliptic(j2000_vec: Vector3, time: AstroTime.Moment) -> EclipticCoord:
 	var tilt: Tilt = e_tilt(time)
-
-	# J2000 → of-date mean equator (precession)
-	var prec: Array[float] = precession_rot(time.tt, FROM_2000)
-	var mean_pos: Vector3 = rotate(j2000_vec, prec)
-
-	# Mean equator → true equator (nutation)
-	var nut: Array[float] = nutation_rot(time, FROM_2000)
-	var eqd_pos: Vector3 = rotate(mean_pos, nut)
-
-	# True equator → true ecliptic (rotate by tobl)
+	var eqd_pos: Vector3 = j2000_to_ofdate(j2000_vec, time)
 	var ecl_vec: Vector3 = _equ_to_ecl_vec(tilt.tobl * AstroTime.DEG2RAD, eqd_pos)
 
-	# Cartesian → spherical
 	var xyproj: float = hypot(ecl_vec.x, ecl_vec.y)
 	var elon: float = 0.0
 	if xyproj > 0.0:
@@ -311,14 +310,15 @@ static func ecliptic(j2000_vec: Vector3, time: AstroTime.Moment) -> EclipticCoor
 			elon += 360.0
 	var elat: float = AstroTime.RAD2DEG * atan2(ecl_vec.z, xyproj)
 
-	var result: EclipticCoord = EclipticCoord.new()
+	var result := EclipticCoord.new()
 	result.elon = elon
 	result.elat = elat
 	return result
+#endregion
 
 
-## Observer surface position → of-date cartesian (AU) — WGS84 ellipsoid
-## st = sidereal time (hours)
+#region Observer & Horizon
+## Observer surface position in of-date equatorial Cartesian AU (WGS84 ellipsoid).
 static func terra(lat: float, lon: float, height: float, st: float) -> Vector3:
 	var phi: float = lat * AstroTime.DEG2RAD
 	var sinphi: float = sin(phi)
@@ -339,20 +339,17 @@ static func terra(lat: float, lon: float, height: float, st: float) -> Vector3:
 	)
 
 
-## Observer J2000 position (of-date → remove nutation → remove precession → J2000)
+## Observer J2000 equatorial position (AU).
 static func geo_pos(time: AstroTime.Moment, lat: float, lon: float, height: float) -> Vector3:
 	var gast: float = sidereal_time(time)
-	var pos1: Vector3 = terra(lat, lon, height, gast)
-	var nut: Array[float] = nutation_rot(time, INTO_2000)
-	var pos2: Vector3 = rotate(pos1, nut)
-	var prec: Array[float] = precession_rot(time.tt, INTO_2000)
-	return rotate(pos2, prec)
+	var pos_ofdate: Vector3 = terra(lat, lon, height, gast)
+	return ofdate_to_j2000(pos_ofdate, time)
 
 
-## Cartesian → {ra, dec, dist} (ra in hours, dec in degrees, dist in AU)
+## Convert Cartesian equatorial vector (AU) to right ascension (hours), declination (deg), distance (AU).
 static func vector2radec(pos: Vector3) -> RaDec:
 	var xyproj: float = pos.x * pos.x + pos.y * pos.y
-	var result: RaDec = RaDec.new()
+	var result := RaDec.new()
 	result.dist = sqrt(xyproj + pos.z * pos.z)
 
 	if xyproj < 1e-16:
@@ -367,7 +364,7 @@ static func vector2radec(pos: Vector3) -> RaDec:
 	return result
 
 
-## Rotate around Z axis (used for Earth rotation correction)
+## Rotate vector around Z axis by angle_deg.
 static func _spin(angle_deg: float, pos: Vector3) -> Vector3:
 	var angr: float = angle_deg * AstroTime.DEG2RAD
 	var cosang: float = cos(angr)
@@ -379,12 +376,10 @@ static func _spin(angle_deg: float, pos: Vector3) -> Vector3:
 	)
 
 
-## Equatorial → horizontal coordinates {azimuth, altitude} (degrees, with refraction)
-## ra = right ascension (hours), dec = declination (degrees)
-## Note: ra/dec must be of-date, not J2000
+## Equatorial (of-date ra in hours, dec in deg) -> horizontal azimuth and refracted altitude (deg).
 static func horizon(
 	time: AstroTime.Moment, lat: float, lon: float,
-	ra: float, dec: float
+	ra: float, dec: float,
 ) -> HorizonCoord:
 	var latrad: float = lat * AstroTime.DEG2RAD
 	var lonrad: float = lon * AstroTime.DEG2RAD
@@ -400,21 +395,16 @@ static func horizon(
 	var sinra: float = sin(rarad)
 	var cosra: float = cos(rarad)
 
-	# Zenith, north, west orthogonal basis vectors (before Earth rotation)
-	var uze: Vector3 = Vector3(coslat * coslon, coslat * sinlon, sinlat)
-	var une: Vector3 = Vector3(-sinlat * coslon, -sinlat * sinlon, coslat)
-	var uwe: Vector3 = Vector3(sinlon, -coslon, 0.0)
+	var uze := Vector3(coslat * coslon, coslat * sinlon, sinlat)
+	var une := Vector3(-sinlat * coslon, -sinlat * sinlon, coslat)
+	var uwe := Vector3(sinlon, -coslon, 0.0)
 
-	# Apply Earth rotation via sidereal time
 	var spin_angle: float = -15.0 * sidereal_time(time)
 	var uz: Vector3 = _spin(spin_angle, uze)
 	var un: Vector3 = _spin(spin_angle, une)
 	var uw: Vector3 = _spin(spin_angle, uwe)
 
-	# Celestial direction vector
-	var p: Vector3 = Vector3(cosdc * cosra, cosdc * sinra, sindc)
-
-	# Project onto horizontal coordinate system
+	var p := Vector3(cosdc * cosra, cosdc * sinra, sindc)
 	var pn: float = p.dot(un)
 	var pw: float = p.dot(uw)
 	var pz: float = p.dot(uz)
@@ -426,38 +416,32 @@ static func horizon(
 		if az < 0.0:
 			az += 360.0
 
-	# Zenith distance → altitude
 	var zd: float = atan2(proj, pz) * AstroTime.RAD2DEG
 	var altitude: float = 90.0 - zd
-
-	# Atmospheric refraction correction
 	altitude += refraction(altitude)
 
-	var result: HorizonCoord = HorizonCoord.new()
+	var result := HorizonCoord.new()
 	result.azimuth = az
 	result.altitude = altitude
 	return result
 
 
-## Atmospheric refraction correction (degrees) — Saemundsson formula
-## Max +34 arcmin (~0.567 deg) at low altitude; affects sunrise/sunset and low-altitude moon
+## Atmospheric refraction correction in degrees (Saemundsson formula).
+## Peaks around +34 arcmin (~0.567 deg) near the horizon and tapers below -1 deg.
 static func refraction(altitude: float) -> float:
 	if altitude < -90.0 or altitude > 90.0:
 		return 0.0
 
-	var hd: float = altitude
-	if hd < -1.0:
-		hd = -1.0
-
+	var hd: float = maxf(altitude, -1.0)
 	var refr: float = (1.02 / tan((hd + 10.3 / (hd + 5.11)) * AstroTime.DEG2RAD)) / 60.0
 
-	# Gradually taper below -1 deg to avoid altitude < -90 deg
 	if altitude < -1.0:
 		refr *= (altitude + 90.0) / 89.0
 
 	return refr
 
 
-## hypot helper (GDScript has no built-in hypot)
+## Euclidean hypotenuse helper (GDScript has no built-in hypot).
 static func hypot(x: float, y: float) -> float:
 	return sqrt(x * x + y * y)
+#endregion

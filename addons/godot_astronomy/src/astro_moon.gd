@@ -1,7 +1,7 @@
 class_name AstroMoon
-## Moon position — CalcMoon model + Libration
-## Ported from cosinekitty/astronomy (MIT License)
-## Original algorithm from Montenbruck & Pfleger, Astronomy on the Personal Computer
+## Moon position using the CalcMoon model and physical/optical libration.
+## Ported from cosinekitty/astronomy (MIT License).
+## Original algorithm from Montenbruck & Pfleger, Astronomy on the Personal Computer.
 
 
 ## CalcMoon ecliptic spherical coordinates (calc_moon return value)
@@ -29,8 +29,8 @@ class LibrationResult extends RefCounted:
 	var pole_equ: Vector3  ## Moon north pole direction (of-date equatorial rectangular)
 
 
-# ─── CalcMoon AddSol data table ───
-# Each entry = [coeffl, coeffs, coeffg, coeffp, p, q, r, s]
+#region CalcMoon Tables
+# AddSol entries: [coeffl, coeffs, coeffg, coeffp, p, q, r, s]
 const _ADDSOL_DATA: Array = [
 	[13.902, 14.06, -0.001, 0.2607, 0, 0, 0, 4],
 	[0.403, -4.01, 0.394, 0.0023, 0, 0, 0, 3],
@@ -138,8 +138,7 @@ const _ADDSOL_DATA: Array = [
 	[-0.330, -0.04, 0.000, 0.0000, 3, 0, 2, 0],
 ]
 
-# ─── SolarN data ───
-# Each entry = [coeffn, p, q, r, s]
+# SolarN entries: [coeffn, p, q, r, s]
 const _SOLN_DATA: Array = [
 	[-526.069, 0, 0, 1, -2],
 	[-3.352, 0, 0, 1, -4],
@@ -153,8 +152,7 @@ const _SOLN_DATA: Array = [
 	[10.985, 0, -1, 1, -2],
 ]
 
-# ─── Planetary corrections ───
-# Each entry = [coeff, phase, freq] (sin in revolutions)
+# Planetary corrections: [coeff, phase, freq] (sin argument in revolutions)
 const _PLANETARY_DATA: Array = [
 	[0.82, 0.7736, -62.5512],
 	[0.31, 0.0466, -125.1025],
@@ -168,14 +166,15 @@ const _PLANETARY_DATA: Array = [
 	[0.28, 0.2965, 2.6929],
 	[0.33, 0.3132, 6.3368],
 ]
+#endregion
 
 
-## Sine with argument in revolutions, not radians
+## Sine with argument in revolutions, not radians.
 static func _sine(phi: float) -> float:
 	return sin(TAU * phi)
 
 
-## Long-period perturbations
+## Long-period lunar perturbations.
 static func _long_periodic(t: float) -> Dictionary:
 	var s1: float = _sine(0.19833 + 0.05611 * t)
 	var s2: float = _sine(0.27869 + 0.04508 * t)
@@ -190,244 +189,193 @@ static func _long_periodic(t: float) -> Dictionary:
 		"dl": 2.94 * s1 + 0.31 * s2 + 14.27 * s3 + 9.34 * s4 + 1.12 * s5 + 0.83 * s6,
 		"dls": -6.40 * s1 - 1.89 * s6,
 		"df": 0.21 * s1 + 0.31 * s2 + 14.27 * s3 - 88.70 * s4 - 15.30 * s5 + 0.24 * s6 - 1.86 * s7,
-		"dgam": -3332e-9 * _sine(0.59734 - 5.37261 * t) - 539e-9 * _sine(0.35498 - 5.37899 * t) - 64e-9 * _sine(0.39943 - 5.37511 * t),
+		"dgam": (
+			-3332e-9 * _sine(0.59734 - 5.37261 * t)
+			- 539e-9 * _sine(0.35498 - 5.37899 * t)
+			- 64e-9 * _sine(0.39943 - 5.37511 * t)
+		),
 	}
 
 
-## Initialize CalcMoon context
-## co/si are 1D arrays of size 52, emulating Pascal ARRAY[-6..6, 1..4]
-## Access: co[(i+6)*4 + (j-1)], i: -6..6, j: 1..4
+## Initialize CalcMoon context using 64-bit packed tables for co/si (emulating ARRAY[-6..6, 1..4]).
 static func _init_context(t: float) -> Dictionary:
 	var t2: float = t * t
 	var lp: Dictionary = _long_periodic(t)
 	var dd: float = lp.dl0 - lp.dls
 
-	var ctx: Dictionary = {
-		"t": t,
-		"dgam": lp.dgam,
-		"dlam": 0.0,
-		"ds": 0.0,
-		"gam1c": 0.0,
-		"sinpi": 3422.7000,
-		"n": 0.0,
-		"co": [] as Array[float],
-		"si": [] as Array[float],
-	}
+	var co := PackedFloat64Array()
+	var si := PackedFloat64Array()
+	co.resize(52)
+	si.resize(52)
 
-	# Initialize co/si arrays (52 elements)
-	ctx.co.resize(52)
-	ctx.si.resize(52)
-	for idx: int in range(52):
-		ctx.co[idx] = 0.0
-		ctx.si[idx] = 0.0
-
-	# Fundamental angles
 	var l0: float = TAU * AstroTime.frac(0.60643382 + 1336.85522467 * t - 0.00000313 * t2) + lp.dl0 / AstroTime.ARC
 	var l: float = TAU * AstroTime.frac(0.37489701 + 1325.55240982 * t + 0.00002565 * t2) + lp.dl / AstroTime.ARC
 	var ls: float = TAU * AstroTime.frac(0.99312619 + 99.99735956 * t - 0.00000044 * t2) + lp.dls / AstroTime.ARC
 	var f: float = TAU * AstroTime.frac(0.25909118 + 1342.22782980 * t - 0.00000892 * t2) + lp.df / AstroTime.ARC
 	var d: float = TAU * AstroTime.frac(0.82736186 + 1236.85308708 * t - 0.00000397 * t2) + dd / AstroTime.ARC
 
-	ctx["l0"] = l0
-	ctx["f"] = f
+	var args: PackedFloat64Array = PackedFloat64Array([l, ls, f, d])
+	var maxj: PackedInt32Array = PackedInt32Array([4, 3, 4, 6])
+	var facs: PackedFloat64Array = PackedFloat64Array([
+		1.000002208,
+		0.997504612 - 0.002495388 * t,
+		1.000002708 + 139.978 * lp.dgam,
+		1.0,
+	])
 
-	# Initialize sin/cos multiples for 4 fundamental frequencies
-	var args: Array = [l, ls, f, d]
-	var maxj: Array[int] = [4, 3, 4, 6]
-	var facs: Array[float] = [1.000002208, 0.997504612 - 0.002495388 * t, 1.000002708 + 139.978 * lp.dgam, 1.0]
-
-	for i: int in range(4):
-		var j_idx: int = i + 1  # j = 1~4
+	for i: int in 4:
 		var fac: float = facs[i]
-		# co(0, j) = 1, si(0, j) = 0
-		ctx.co[(0 + 6) * 4 + (j_idx - 1)] = 1.0
-		ctx.si[(0 + 6) * 4 + (j_idx - 1)] = 0.0
-		# co(1, j) = cos(arg)*fac, si(1, j) = sin(arg)*fac
-		ctx.co[(1 + 6) * 4 + (j_idx - 1)] = cos(args[i]) * fac
-		ctx.si[(1 + 6) * 4 + (j_idx - 1)] = sin(args[i]) * fac
-		# Multiples: AddThe recurrence
+		co[6 * 4 + i] = 1.0
+		si[6 * 4 + i] = 0.0
+		var base_co: float = cos(args[i]) * fac
+		var base_si: float = sin(args[i]) * fac
+		co[7 * 4 + i] = base_co
+		si[7 * 4 + i] = base_si
+
 		for jj: int in range(2, maxj[i] + 1):
-			var prev_co: float = ctx.co[(jj - 1 + 6) * 4 + (j_idx - 1)]
-			var prev_si: float = ctx.si[(jj - 1 + 6) * 4 + (j_idx - 1)]
-			var base_co: float = ctx.co[(1 + 6) * 4 + (j_idx - 1)]
-			var base_si: float = ctx.si[(1 + 6) * 4 + (j_idx - 1)]
-			ctx.co[(jj + 6) * 4 + (j_idx - 1)] = prev_co * base_co - prev_si * base_si
-			ctx.si[(jj + 6) * 4 + (j_idx - 1)] = prev_si * base_co + prev_co * base_si
-		# Negative indices: co(-j) = co(j), si(-j) = -si(j)
+			var prev_idx: int = (jj + 5) * 4 + i
+			var cur_idx: int = (jj + 6) * 4 + i
+			var prev_co: float = co[prev_idx]
+			var prev_si: float = si[prev_idx]
+			co[cur_idx] = prev_co * base_co - prev_si * base_si
+			si[cur_idx] = prev_si * base_co + prev_co * base_si
+
 		for jj: int in range(1, maxj[i] + 1):
-			ctx.co[(-jj + 6) * 4 + (j_idx - 1)] = ctx.co[(jj + 6) * 4 + (j_idx - 1)]
-			ctx.si[(-jj + 6) * 4 + (j_idx - 1)] = -ctx.si[(jj + 6) * 4 + (j_idx - 1)]
+			var pos_idx: int = (jj + 6) * 4 + i
+			var neg_idx: int = (6 - jj) * 4 + i
+			co[neg_idx] = co[pos_idx]
+			si[neg_idx] = -si[pos_idx]
 
-	return ctx
+	return {
+		"t": t,
+		"dgam": lp.dgam,
+		"dlam": 0.0,
+		"ds": 0.0,
+		"gam1c": 0.0,
+		"sinpi": 3422.7000,
+		"l0": l0,
+		"f": f,
+		"co": co,
+		"si": si,
+	}
 
 
-## Term(p,q,r,s) -> [x, y] (product combination of cos and sin)
-static func _term(ctx: Dictionary, p: int, q: int, r: int, s: int) -> Array[float]:
-	var indices: Array[int] = [p, q, r, s]
+## Multiply complex basis factors for (p, q, r, s) into reusable 64-bit buffer out_xy [x, y].
+static func _eval_term(
+	co: PackedFloat64Array, si: PackedFloat64Array,
+	p: int, q: int, r: int, s: int,
+	out_xy: PackedFloat64Array,
+) -> void:
 	var x: float = 1.0
 	var y: float = 0.0
-	for k: int in range(4):
-		var idx: int = indices[k]
-		if idx != 0:
-			var co_val: float = ctx.co[(idx + 6) * 4 + k]
-			var si_val: float = ctx.si[(idx + 6) * 4 + k]
-			var new_x: float = x * co_val - y * si_val
-			var new_y: float = y * co_val + x * si_val
-			x = new_x
-			y = new_y
-	return [x, y] as Array[float]
+	if p != 0:
+		var idx: int = (p + 6) * 4
+		var c: float = co[idx]
+		var sv: float = si[idx]
+		x = c
+		y = sv
+	if q != 0:
+		var idx: int = (q + 6) * 4 + 1
+		var c: float = co[idx]
+		var sv: float = si[idx]
+		var nx: float = x * c - y * sv
+		y = y * c + x * sv
+		x = nx
+	if r != 0:
+		var idx: int = (r + 6) * 4 + 2
+		var c: float = co[idx]
+		var sv: float = si[idx]
+		var nx: float = x * c - y * sv
+		y = y * c + x * sv
+		x = nx
+	if s != 0:
+		var idx: int = (s + 6) * 4 + 3
+		var c: float = co[idx]
+		var sv: float = si[idx]
+		var nx: float = x * c - y * sv
+		y = y * c + x * sv
+		x = nx
+	out_xy[0] = x
+	out_xy[1] = y
 
 
-## CalcMoon core — compute geocentric ecliptic coordinates of the Moon
+## CalcMoon core: compute geocentric ecliptic coordinates of the Moon.
 static func calc_moon(t: float) -> MoonEcliptic:
 	var ctx: Dictionary = _init_context(t)
+	var co: PackedFloat64Array = ctx["co"]
+	var si: PackedFloat64Array = ctx["si"]
+	var xy := PackedFloat64Array()
+	xy.resize(2)
 
-	# 104 AddSol terms
+	var dlam: float = 0.0
+	var ds: float = 0.0
+	var gam1c: float = 0.0
+	var sinpi: float = 3422.7000
+
 	for row: Array in _ADDSOL_DATA:
-		var xy: Array[float] = _term(ctx, int(row[4]), int(row[5]), int(row[6]), int(row[7]))
-		ctx.dlam += row[0] * xy[1]
-		ctx.ds += row[1] * xy[1]
-		ctx.gam1c += row[2] * xy[0]
-		ctx.sinpi += row[3] * xy[0]
+		_eval_term(co, si, int(row[4]), int(row[5]), int(row[6]), int(row[7]), xy)
+		dlam += row[0] * xy[1]
+		ds += row[1] * xy[1]
+		gam1c += row[2] * xy[0]
+		sinpi += row[3] * xy[0]
 
-	# SolarN
 	var n_val: float = 0.0
 	for row: Array in _SOLN_DATA:
-		var xy: Array[float] = _term(ctx, int(row[1]), int(row[2]), int(row[3]), int(row[4]))
+		_eval_term(co, si, int(row[1]), int(row[2]), int(row[3]), int(row[4]), xy)
 		n_val += row[0] * xy[1]
 
-	# Planetary
-	var planetary_dlam: float = 0.0
 	for row: Array in _PLANETARY_DATA:
-		planetary_dlam += row[0] * _sine(row[1] + row[2] * ctx.t)
-	ctx.dlam += planetary_dlam
+		dlam += row[0] * _sine(row[1] + row[2] * t)
 
-	# Final latitude calculation
-	var s_val: float = ctx.f + ctx.ds / AstroTime.ARC
+	var s_val: float = float(ctx["f"]) + ds / AstroTime.ARC
 	var lat_seconds: float = (
-		(1.000002708 + 139.978 * ctx.dgam)
-		* (18518.511 + 1.189 + ctx.gam1c) * sin(s_val)
+		(1.000002708 + 139.978 * float(ctx["dgam"]))
+		* (18518.511 + 1.189 + gam1c) * sin(s_val)
 		- 6.24 * sin(3.0 * s_val)
 		+ n_val
 	)
 
-	# Ecliptic longitude (radians)
-	var lon_rad: float = TAU * AstroTime.frac((ctx.l0 + ctx.dlam / AstroTime.ARC) / TAU)
-	# Ecliptic latitude (radians)
-	var lat_rad: float = lat_seconds * (AstroTime.DEG2RAD / 3600.0)
-	# Distance (AU)
-	var dist_au: float = (AstroTime.ARC * AstroTime.EARTH_EQUATORIAL_RADIUS_AU) / (0.999953253 * ctx.sinpi)
-
-	var result: MoonEcliptic = MoonEcliptic.new()
-	result.lon_rad = lon_rad
-	result.lat_rad = lat_rad
-	result.dist_au = dist_au
+	var result := MoonEcliptic.new()
+	result.lon_rad = TAU * AstroTime.frac((float(ctx["l0"]) + dlam / AstroTime.ARC) / TAU)
+	result.lat_rad = lat_seconds * (AstroTime.DEG2RAD / 3600.0)
+	result.dist_au = (AstroTime.ARC * AstroTime.EARTH_EQUATORIAL_RADIUS_AU) / (0.999953253 * sinpi)
 	return result
 
 
-## Geocentric J2000 equatorial position of the Moon (with calc_moon + e_tilt intermediates)
-## CalcMoon -> of-date ecliptic spherical -> ecl2equ(true_obliq) -> precession(INTO_2000) -> J2000
-## Returns GeoMoonResult: j2000 coords + ecliptic/tobl intermediates for libration() reuse
+## Geocentric J2000 equatorial position of the Moon plus intermediates for libration().
 static func geo_moon(time: AstroTime.Moment) -> GeoMoonResult:
 	var t: float = time.tt / 36525.0
 	var ecl: MoonEcliptic = calc_moon(t)
 
-	# Spherical to rectangular (ecliptic coordinates)
 	var dist_cos_lat: float = ecl.dist_au * cos(ecl.lat_rad)
-	var gepos: Vector3 = Vector3(
+	var gepos := Vector3(
 		dist_cos_lat * cos(ecl.lon_rad),
 		dist_cos_lat * sin(ecl.lon_rad),
 		ecl.dist_au * sin(ecl.lat_rad),
 	)
 
-	# Ecliptic to equatorial (of-date true obliquity — CalcMoon longitude includes nutation, so use tobl not mobl)
+	# CalcMoon longitude includes nutation, so convert with true obliquity (tobl).
 	var tilt: AstroCoords.Tilt = AstroCoords.e_tilt(time)
-	var tobl: float = tilt.tobl
-	var equ: Vector3 = AstroCoords._ecl2equ_vec(tobl, gepos)
+	var equ: Vector3 = AstroCoords._ecl2equ_vec(tilt.tobl, gepos)
+	var prec: Array[float] = AstroCoords._precession_cached(time, AstroCoords.INTO_2000)
 
-	# Of-date true equatorial -> J2000 (reverse precession)
-	var prec: Array[float] = AstroCoords.precession_rot(time.tt, AstroCoords.INTO_2000)
-
-	var result: GeoMoonResult = GeoMoonResult.new()
+	var result := GeoMoonResult.new()
 	result.j2000 = AstroCoords.rotate(equ, prec)
 	result.ecliptic = ecl
-	result.tobl = tobl
+	result.tobl = tilt.tobl
 	return result
 
 
-## Libration + lunar distance + apparent diameter
-## p_ecl: calc_moon result from geo_moon() (ecliptic spherical coordinates)
-## p_tobl: true obliquity from geo_moon() (degrees)
-static func libration(time: AstroTime.Moment, p_ecl: MoonEcliptic, p_tobl: float) -> LibrationResult:
-	var t: float = time.tt / 36525.0
-	var t2: float = t * t
-	var t3: float = t2 * t
-	var t4: float = t2 * t2
-
-	var mlon: float = p_ecl.lon_rad
-	var mlat: float = p_ecl.lat_rad
-	var dist_km: float = p_ecl.dist_au * AstroTime.KM_PER_AU
-
-	# Apparent diameter
-	var diam_deg: float = (
-		2.0 * AstroTime.RAD2DEG * atan(
-			AstroTime.MOON_MEAN_RADIUS_KM
-			/ sqrt(maxf(dist_km * dist_km - AstroTime.MOON_MEAN_RADIUS_KM * AstroTime.MOON_MEAN_RADIUS_KM, 0.001))
-		)
-	)
-
-	# Mean longitude of the lunar ascending node
-	var omega: float = (
-		AstroTime.DEG2RAD * AstroTime.normalize_longitude(
-			125.0445479 - 1934.1362891 * t + 0.0020754 * t2 + t3 / 467441.0 - t4 / 60616000.0
-		)
-	)
-
-	# Moon's argument of latitude
-	var f_lib: float = (
-		AstroTime.DEG2RAD * AstroTime.normalize_longitude(
-			93.2720950 + 483202.0175233 * t - 0.0036539 * t2 - t3 / 3526000.0 + t4 / 863310000.0
-		)
-	)
-
-	# Sun's mean anomaly
-	var m_sun: float = (
-		AstroTime.DEG2RAD * AstroTime.normalize_longitude(
-			357.5291092 + 35999.0502909 * t - 0.0001536 * t2 + t3 / 24490000.0
-		)
-	)
-
-	# Moon's mean anomaly
-	var mdash: float = (
-		AstroTime.DEG2RAD * AstroTime.normalize_longitude(
-			134.9633964 + 477198.8675055 * t + 0.0087414 * t2 + t3 / 69699.0 - t4 / 14712000.0
-		)
-	)
-
-	# Moon's mean elongation
-	var d_lib: float = (
-		AstroTime.DEG2RAD * AstroTime.normalize_longitude(
-			297.8501921 + 445267.1114034 * t - 0.0018819 * t2 + t3 / 545868.0 - t4 / 113065000.0
-		)
-	)
-
-	# Earth's orbital eccentricity
-	var e: float = 1.0 - 0.002516 * t - 0.0000074 * t2
-
-	# ── Optical libration ──
-	var sin_i: float = sin(AstroTime.MOON_AXIS_INCLINATION_RADIANS)
-	var cos_i: float = cos(AstroTime.MOON_AXIS_INCLINATION_RADIANS)
-	var w: float = mlon - omega
-	var a: float = atan2(sin(w) * cos(mlat) * cos_i - sin(mlat) * sin_i, cos(w) * cos(mlat))
-	var ldash: float = AstroTime.longitude_offset(AstroTime.RAD2DEG * (a - f_lib))
-	var bdash: float = asin(-sin(w) * cos(mlat) * sin_i - sin(mlat) * cos_i)
-
-	# ── Physical libration ──
+## Compute physical libration terms (rho, sigma, tau) in degrees.
+static func _physical_libration_terms(
+	t: float, e: float, omega: float,
+	f_lib: float, m_sun: float, mdash: float, d_lib: float,
+) -> PackedFloat64Array:
 	var k1: float = AstroTime.DEG2RAD * (119.75 + 131.849 * t)
 	var k2: float = AstroTime.DEG2RAD * (72.56 + 20.186 * t)
 
 	var rho: float = (
-		- 0.02752 * cos(mdash)
+		-0.02752 * cos(mdash)
 		- 0.02245 * sin(f_lib)
 		+ 0.00684 * cos(mdash - 2.0 * f_lib)
 		- 0.00293 * cos(2.0 * f_lib)
@@ -438,9 +386,8 @@ static func libration(time: AstroTime.Moment, p_ecl: MoonEcliptic, p_tobl: float
 		- 0.00020 * cos(mdash - f_lib)
 		+ 0.00014 * cos(mdash + 2.0 * f_lib - 2.0 * d_lib)
 	)
-
 	var sigma: float = (
-		- 0.02816 * sin(mdash)
+		-0.02816 * sin(mdash)
 		+ 0.02244 * cos(f_lib)
 		- 0.00682 * sin(mdash - 2.0 * f_lib)
 		- 0.00279 * sin(2.0 * f_lib)
@@ -454,9 +401,8 @@ static func libration(time: AstroTime.Moment, p_ecl: MoonEcliptic, p_tobl: float
 		+ 0.00013 * sin(mdash + 2.0 * f_lib - 2.0 * d_lib)
 		- 0.00010 * cos(mdash - 3.0 * f_lib)
 	)
-
 	var tau: float = (
-		+ 0.02520 * e * sin(m_sun)
+		0.02520 * e * sin(m_sun)
 		+ 0.00473 * sin(2.0 * mdash - 2.0 * f_lib)
 		- 0.00467 * sin(mdash)
 		+ 0.00396 * sin(k1)
@@ -476,21 +422,66 @@ static func libration(time: AstroTime.Moment, p_ecl: MoonEcliptic, p_tobl: float
 		- 0.00012 * sin(2.0 * mdash)
 		+ 0.00011 * sin(2.0 * mdash - 2.0 * m_sun - 2.0 * d_lib)
 	)
+	return PackedFloat64Array([rho, sigma, tau])
 
-	# Combine optical + physical libration
-	var ldash2: float = -tau + (rho * cos(a) + sigma * sin(a)) * tan(bdash)
-	bdash *= AstroTime.RAD2DEG
-	var bdash2: float = sigma * cos(a) - rho * sin(a)
 
-	# Moon north pole direction (ecliptic rectangular -> of-date equatorial rectangular)
-	var pole_ecl: Vector3 = Vector3(
-		-sin_i * sin(omega), sin_i * cos(omega), cos_i)
-	var tobl: float = p_tobl
-	var pole_equ: Vector3 = AstroCoords._ecl2equ_vec(tobl, pole_ecl)
+## Libration, lunar distance, apparent diameter, and Moon north pole direction.
+static func libration(time: AstroTime.Moment, p_ecl: MoonEcliptic, p_tobl: float) -> LibrationResult:
+	var t: float = time.tt / 36525.0
+	var t2: float = t * t
+	var t3: float = t2 * t
+	var t4: float = t2 * t2
 
-	var result: LibrationResult = LibrationResult.new()
+	var mlon: float = p_ecl.lon_rad
+	var mlat: float = p_ecl.lat_rad
+	var dist_km: float = p_ecl.dist_au * AstroTime.KM_PER_AU
+	var r_sq: float = AstroTime.MOON_MEAN_RADIUS_KM * AstroTime.MOON_MEAN_RADIUS_KM
+	var diam_deg: float = (
+		2.0 * AstroTime.RAD2DEG * atan(
+			AstroTime.MOON_MEAN_RADIUS_KM / sqrt(maxf(dist_km * dist_km - r_sq, 0.001))
+		)
+	)
+
+	var omega: float = AstroTime.DEG2RAD * AstroTime.normalize_longitude(
+		125.0445479 - 1934.1362891 * t + 0.0020754 * t2 + t3 / 467441.0 - t4 / 60616000.0
+	)
+	var f_lib: float = AstroTime.DEG2RAD * AstroTime.normalize_longitude(
+		93.2720950 + 483202.0175233 * t - 0.0036539 * t2 - t3 / 3526000.0 + t4 / 863310000.0
+	)
+	var m_sun: float = AstroTime.DEG2RAD * AstroTime.normalize_longitude(
+		357.5291092 + 35999.0502909 * t - 0.0001536 * t2 + t3 / 24490000.0
+	)
+	var mdash: float = AstroTime.DEG2RAD * AstroTime.normalize_longitude(
+		134.9633964 + 477198.8675055 * t + 0.0087414 * t2 + t3 / 69699.0 - t4 / 14712000.0
+	)
+	var d_lib: float = AstroTime.DEG2RAD * AstroTime.normalize_longitude(
+		297.8501921 + 445267.1114034 * t - 0.0018819 * t2 + t3 / 545868.0 - t4 / 113065000.0
+	)
+	var e: float = 1.0 - 0.002516 * t - 0.0000074 * t2
+
+	var sin_i: float = sin(AstroTime.MOON_AXIS_INCLINATION_RADIANS)
+	var cos_i: float = cos(AstroTime.MOON_AXIS_INCLINATION_RADIANS)
+	var w: float = mlon - omega
+	var a: float = atan2(sin(w) * cos(mlat) * cos_i - sin(mlat) * sin_i, cos(w) * cos(mlat))
+	var ldash: float = AstroTime.longitude_offset(AstroTime.RAD2DEG * (a - f_lib))
+	var bdash_rad: float = asin(-sin(w) * cos(mlat) * sin_i - sin(mlat) * cos_i)
+
+	var phys: PackedFloat64Array = _physical_libration_terms(t, e, omega, f_lib, m_sun, mdash, d_lib)
+	var rho: float = phys[0]
+	var sigma: float = phys[1]
+	var tau: float = phys[2]
+
+	var cos_a: float = cos(a)
+	var sin_a: float = sin(a)
+	var ldash2: float = -tau + (rho * cos_a + sigma * sin_a) * tan(bdash_rad)
+	var bdash2: float = sigma * cos_a - rho * sin_a
+
+	var pole_ecl := Vector3(-sin_i * sin(omega), sin_i * cos(omega), cos_i)
+	var pole_equ: Vector3 = AstroCoords._ecl2equ_vec(p_tobl, pole_ecl)
+
+	var result := LibrationResult.new()
 	result.elon = ldash + ldash2
-	result.elat = bdash + bdash2
+	result.elat = bdash_rad * AstroTime.RAD2DEG + bdash2
 	result.dist_km = dist_km
 	result.diam_deg = diam_deg
 	result.mlon = AstroTime.RAD2DEG * mlon

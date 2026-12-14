@@ -1,14 +1,17 @@
 class_name AstroPlanets
-## Planet heliocentric positions -- VSOP87 model for Mercury through Neptune
-## Ported from cosinekitty/astronomy (MIT License)
+## Heliocentric and geocentric planet positions via VSOP87 (Mercury through Neptune).
+## Ported from cosinekitty/astronomy (MIT License).
 
 ## Planet enum for API
 enum Planet { MERCURY, VENUS, EARTH, MARS, JUPITER, SATURN, URANUS, NEPTUNE }
 
 const _DAYS_PER_MILLENNIUM: float = 365250.0
+const _LIGHT_TIME_MAX_ITERS: int = 10
+const _LIGHT_TIME_TOLERANCE_DAYS: float = 1.0e-9  # ~86 microseconds
 
 
-# ─── Mercury VSOP data tables ───
+#region VSOP87 Planet Tables
+# Mercury
 
 const _MER_LON_0: Array = [
 	[4.40250710144, 0.00000000000, 0.00000000000],
@@ -58,7 +61,7 @@ const _MER_RAD_1: Array = [
 ]
 
 
-# ─── Venus VSOP data tables ───
+# Venus
 
 const _VEN_LON_0: Array = [
 	[3.17614666774, 0.00000000000, 0.00000000000],
@@ -105,7 +108,7 @@ const _VEN_RAD_1: Array = [
 ]
 
 
-# ─── Mars VSOP data tables ───
+# Mars
 
 const _MAR_LON_0: Array = [
 	[6.20347711581, 0.00000000000, 0.00000000000],
@@ -223,7 +226,7 @@ const _MAR_RAD_2: Array = [
 ]
 
 
-# ─── Jupiter VSOP data tables ───
+# Jupiter
 
 const _JUP_LON_0: Array = [
 	[0.59954691494, 0.00000000000, 0.00000000000],
@@ -319,7 +322,7 @@ const _JUP_RAD_1: Array = [
 ]
 
 
-# ─── Saturn VSOP data tables ───
+# Saturn
 
 const _SAT_LON_0: Array = [
 	[0.87401354025, 0.00000000000, 0.00000000000],
@@ -437,7 +440,7 @@ const _SAT_RAD_2: Array = [
 ]
 
 
-# ─── Uranus VSOP data tables ───
+# Uranus
 
 const _URA_LON_0: Array = [
 	[5.48129294297, 0.00000000000, 0.00000000000],
@@ -534,7 +537,7 @@ const _URA_RAD_1: Array = [
 ]
 
 
-# ─── Neptune VSOP data tables ───
+# Neptune
 
 const _NEP_LON_0: Array = [
 	[5.31188633046, 0.00000000000, 0.00000000000],
@@ -579,35 +582,24 @@ const _NEP_RAD_0: Array = [
 ]
 
 
-# ─── VSOP model index (indexed by Planet enum) ───
-# Each entry: [lon_series_list, lat_series_list, rad_series_list]
-# Earth is a placeholder — handled via AstroSun.calc_earth()
+# Model index matching Planet enum: [lon_series_list, lat_series_list, rad_series_list].
+# Earth is handled via AstroSun.calc_earth().
 
 const _VSOP_MODELS: Array = [
-	# MERCURY
 	[[_MER_LON_0, _MER_LON_1], [_MER_LAT_0, _MER_LAT_1], [_MER_RAD_0, _MER_RAD_1]],
-	# VENUS
 	[[_VEN_LON_0, _VEN_LON_1], [_VEN_LAT_0, _VEN_LAT_1], [_VEN_RAD_0, _VEN_RAD_1]],
-	# EARTH (placeholder — use AstroSun.calc_earth instead)
 	[[], [], []],
-	# MARS
 	[[_MAR_LON_0, _MAR_LON_1, _MAR_LON_2], [_MAR_LAT_0, _MAR_LAT_1], [_MAR_RAD_0, _MAR_RAD_1, _MAR_RAD_2]],
-	# JUPITER
 	[[_JUP_LON_0, _JUP_LON_1, _JUP_LON_2], [_JUP_LAT_0, _JUP_LAT_1], [_JUP_RAD_0, _JUP_RAD_1]],
-	# SATURN
 	[[_SAT_LON_0, _SAT_LON_1, _SAT_LON_2], [_SAT_LAT_0, _SAT_LAT_1], [_SAT_RAD_0, _SAT_RAD_1, _SAT_RAD_2]],
-	# URANUS
 	[[_URA_LON_0, _URA_LON_1], [_URA_LAT_0, _URA_LAT_1], [_URA_RAD_0, _URA_RAD_1]],
-	# NEPTUNE
 	[[_NEP_LON_0, _NEP_LON_1], [_NEP_LAT_0], [_NEP_RAD_0]],
 ]
+#endregion
 
 
-# ─── VSOP evaluation ───
-
-
-## Evaluate a VSOP formula: sum over series_list[i] * t^i
-## If clamp_angle is true, clamp each increment to [-TAU, +TAU] for angular precision
+## Evaluate a VSOP series: sum of series_list[i] * t^i.
+## When clamp_angle is true, wrap each term modulo TAU to preserve angular precision.
 static func _vsop_formula(series_list: Array, t: float, clamp_angle: bool) -> float:
 	var tpower: float = 1.0
 	var coord: float = 0.0
@@ -623,32 +615,8 @@ static func _vsop_formula(series_list: Array, t: float, clamp_angle: bool) -> fl
 	return coord
 
 
-## Convert VSOP spherical coordinates to rectangular (Cartesian)
-static func _vsop_sphere_to_rect(lon: float, lat: float, radius: float) -> Vector3:
-	var r_coslat: float = radius * cos(lat)
-	return Vector3(
-		r_coslat * cos(lon),
-		r_coslat * sin(lon),
-		radius * sin(lat),
-	)
-
-
-## Rotate from VSOP ecliptic to J2000 equatorial frame (fixed matrix)
-static func _vsop_rotate(ecl: Vector3) -> Vector3:
-	return Vector3(
-		ecl.x + 0.000000440360 * ecl.y - 0.000000190919 * ecl.z,
-		-0.000000479966 * ecl.x + 0.917482137087 * ecl.y - 0.397776982902 * ecl.z,
-		0.397776982902 * ecl.y + 0.917482137087 * ecl.z,
-	)
-
-
-# ─── Position calculations ───
-
-
-## Compute heliocentric J2000 equatorial position for any planet.
-## Returns Vector3 in AU.
+## Heliocentric J2000 equatorial position for any planet (AU).
 static func helio_position(planet: Planet, time: AstroTime.Moment) -> Vector3:
-	# Earth is handled by AstroSun (avoids duplicating VSOP tables)
 	if planet == Planet.EARTH:
 		return AstroSun.calc_earth(time)
 
@@ -659,39 +627,34 @@ static func helio_position(planet: Planet, time: AstroTime.Moment) -> Vector3:
 	var lat: float = _vsop_formula(model[1], t, false)
 	var rad: float = _vsop_formula(model[2], t, false)
 
-	var ecl: Vector3 = _vsop_sphere_to_rect(lon, lat, rad)
-	return _vsop_rotate(ecl)
+	var ecl: Vector3 = AstroSun._vsop_sphere_to_rect(lon, lat, rad)
+	return AstroSun._vsop_rotate(ecl)
 
 
-## Geocentric J2000 position with iterative light-travel time correction.
-## Returns Vector3 in AU (planet position relative to Earth).
+## Geocentric J2000 position (AU) with iterative light-time correction.
 static func geo_position(planet: Planet, time: AstroTime.Moment) -> Vector3:
 	var earth: Vector3 = AstroSun.calc_earth(time)
 	var ltime: AstroTime.Moment = time
-	var pos: Vector3
-	for iter: int in 10:
-		var planet_pos: Vector3 = helio_position(planet, ltime)
-		pos = planet_pos - earth
+	var pos: Vector3 = Vector3.ZERO
+	for _iter: int in _LIGHT_TIME_MAX_ITERS:
+		pos = helio_position(planet, ltime) - earth
 		var dist: float = pos.length()
-		var ltime2: AstroTime.Moment = AstroTime.time_from_days(time.ut - dist / AstroTime.C_AUDAY)
-		var dt: float = absf(ltime2.tt - ltime.tt)
-		if dt < 1.0e-9:  ## Convergence threshold ~86us
+		var next_time: AstroTime.Moment = AstroTime.time_from_days(time.ut - dist / AstroTime.C_AUDAY)
+		if absf(next_time.tt - ltime.tt) < _LIGHT_TIME_TOLERANCE_DAYS:
 			break
-		ltime = ltime2
+		ltime = next_time
 	return pos
 
 
-## Compute planet's horizontal coordinates (azimuth, altitude) for an observer.
-## lat/lon in degrees, returns HorizonCoord with azimuth and altitude in degrees.
+## Compute planet horizontal coordinates (azimuth, altitude in degrees) for an observer.
 static func planet_horizon(
 	planet: Planet, year: int, month: int, day: int,
 	hour: int, minute: int, sec: float,
-	lat: float, lon: float
+	lat: float, lon: float,
 ) -> AstroCoords.HorizonCoord:
 	var time: AstroTime.Moment = AstroTime.make_time(year, month, day, hour, minute, sec)
 	var geo: Vector3 = geo_position(planet, time)
 	var observer_j2000: Vector3 = AstroCoords.geo_pos(time, lat, lon, 0.0)
-	var topo: Vector3 = geo - observer_j2000
-	var ofdate: Vector3 = AstroCoords.j2000_to_ofdate(topo, time)
+	var ofdate: Vector3 = AstroCoords.j2000_to_ofdate(geo - observer_j2000, time)
 	var rd: AstroCoords.RaDec = AstroCoords.vector2radec(ofdate)
 	return AstroCoords.horizon(time, lat, lon, rd.ra, rd.dec)
