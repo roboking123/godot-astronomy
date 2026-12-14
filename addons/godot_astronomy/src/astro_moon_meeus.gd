@@ -1,7 +1,6 @@
 class_name AstroMoonMeeus
-## High-precision moon position — Meeus "Astronomical Algorithms" Ch.47
-## Based on truncated ELP2000-82 with 60 longitude + 60 latitude terms
-## Accuracy: ~10 arcseconds (vs CalcMoon's ~1 degree)
+## High-precision Moon position based on Meeus "Astronomical Algorithms" Ch. 47.
+## Truncated ELP2000-82 with 60 longitude/distance and 60 latitude terms (~10 arcsec accuracy).
 
 
 ## Geocentric ecliptic result
@@ -11,8 +10,8 @@ class MeeusMoonResult extends RefCounted:
 	var dist_km: float   ## Earth-Moon distance (km)
 
 
-# ─── Longitude/Distance table (Table 47.A) ───
-# [D, M, M', F, Σl (1e-6 deg), Σr (1e-3 km)]
+#region ELP2000-82 Tables
+# Table 47.A: [D, M, M', F, sum_l (1e-6 deg), sum_r (1e-3 km)]
 const _TAB_LR: Array = [
 	[0, 0, 1, 0, 6288774, -20905355],
 	[2, 0, -1, 0, 1274027, -3699111],
@@ -76,8 +75,7 @@ const _TAB_LR: Array = [
 	[2, 0, -1, -2, 0, 8752],
 ]
 
-# ─── Latitude table (Table 47.B) ───
-# [D, M, M', F, Σb (1e-6 deg)]
+# Table 47.B: [D, M, M', F, sum_b (1e-6 deg)]
 const _TAB_B: Array = [
 	[0, 0, 0, 1, 5128122],
 	[0, 0, 1, 1, 280602],
@@ -140,10 +138,11 @@ const _TAB_B: Array = [
 	[4, -1, 0, -1, 115],
 	[2, -2, 0, 1, 107],
 ]
+#endregion
 
 
-## Compute geocentric ecliptic position of the Moon (mean equinox of date)
-## T: Julian centuries from J2000.0 (TT)
+## Compute geocentric ecliptic position of the Moon (mean equinox of date).
+## T: Julian centuries from J2000.0 (TT).
 static func position(T: float) -> MeeusMoonResult:
 	# Mean longitude of Moon (L')
 	var Lp: float = _horner(T, 218.3164477, 481267.88123421,
@@ -195,8 +194,14 @@ static func position(T: float) -> MeeusMoonResult:
 			sum_l += row[4] * sa * E2
 			sum_r += row[5] * ca * E2
 
-	# Latitude sum
-	var sum_b: float = -2235.0 * sin(Lp) + 382.0 * sin(A3) + 175.0 * sin(A1 - F) + 175.0 * sin(A1 + F) + 127.0 * sin(Lp - Mp) - 115.0 * sin(Lp + Mp)
+	var sum_b: float = (
+		-2235.0 * sin(Lp)
+		+ 382.0 * sin(A3)
+		+ 175.0 * sin(A1 - F)
+		+ 175.0 * sin(A1 + F)
+		+ 127.0 * sin(Lp - Mp)
+		- 115.0 * sin(Lp + Mp)
+	)
 
 	for row: Array in _TAB_B:
 		var arg: float = D * row[0] + M * row[1] + Mp * row[2] + F * row[3]
@@ -234,30 +239,26 @@ static func geo_moon(time: AstroTime.Moment) -> AstroMoon.GeoMoonResult:
 		dist_au * sin(m.lat_rad),
 	)
 
-	# Meeus 用平均黃道 → 用平均傾角轉赤道，回傳也填 mobl 保持一致
+	# Meeus yields mean ecliptic coordinates; convert with mean obliquity (mobl) for consistency.
 	var tilt: AstroCoords.Tilt = AstroCoords.e_tilt(time)
 	var equ: Vector3 = AstroCoords._ecl2equ_vec(tilt.mobl, gepos)
+	var prec: Array[float] = AstroCoords._precession_cached(time, AstroCoords.INTO_2000)
 
-	# Of-date mean equatorial → J2000 (reverse precession)
-	var prec: Array[float] = AstroCoords.precession_rot(time.tt, AstroCoords.INTO_2000)
-
-	# Build compatible result
-	var ecl: AstroMoon.MoonEcliptic = AstroMoon.MoonEcliptic.new()
+	var ecl := AstroMoon.MoonEcliptic.new()
 	ecl.lon_rad = m.lon_rad
 	ecl.lat_rad = m.lat_rad
 	ecl.dist_au = dist_au
 
-	var result: AstroMoon.GeoMoonResult = AstroMoon.GeoMoonResult.new()
+	var result := AstroMoon.GeoMoonResult.new()
 	result.j2000 = AstroCoords.rotate(equ, prec)
 	result.ecliptic = ecl
 	result.tobl = tilt.mobl
 	return result
 
 
-# ─── Helpers ───
-
 static func _horner(t: float, c0: float, c1: float, c2: float, c3: float, c4: float = 0.0) -> float:
 	return c0 + t * (c1 + t * (c2 + t * (c3 + t * c4)))
+
 
 static func _normalize(deg: float) -> float:
 	return fposmod(deg, 360.0)

@@ -1,8 +1,8 @@
 class_name AstroSun
-## Sun position — VSOP87 Earth model
-## Ported from cosinekitty/astronomy (MIT License)
+## Sun position using the VSOP87 Earth model.
+## Ported from cosinekitty/astronomy (MIT License).
 
-# ─── VSOP Earth data tables ───
+#region VSOP87 Earth Series
 # Each entry = [amplitude, phase, frequency]
 
 ## Ecliptic longitude L0 (28 terms)
@@ -83,11 +83,14 @@ const _VSOP_RAD_1: Array = [
 const _VSOP_RAD_2: Array = [
 	[0.00004359385, 5.78455133808, 6283.07584999140],
 ]
+#endregion
 
 const _DAYS_PER_MILLENNIUM: float = 365250.0
+const _LIGHT_TIME_MAX_ITERS: int = 10
+const _LIGHT_TIME_TOLERANCE_DAYS: float = 1.0e-9  # ~86 microseconds
 
 
-## Evaluate a single VSOP series: sum of A * cos(P + t * F)
+## Evaluate a single VSOP series: sum of A * cos(P + t * F).
 static func _vsop_formula(series: Array, t: float) -> float:
 	var result: float = 0.0
 	for term: Array in series:
@@ -95,7 +98,7 @@ static func _vsop_formula(series: Array, t: float) -> float:
 	return result
 
 
-## Convert VSOP spherical coordinates to rectangular (Cartesian)
+## Convert VSOP spherical coordinates (radians, AU) to Cartesian ecliptic Vector3.
 static func _vsop_sphere_to_rect(lon: float, lat: float, radius: float) -> Vector3:
 	var r_coslat: float = radius * cos(lat)
 	return Vector3(
@@ -105,7 +108,7 @@ static func _vsop_sphere_to_rect(lon: float, lat: float, radius: float) -> Vecto
 	)
 
 
-## Rotate from VSOP ecliptic to J2000 equatorial frame (fixed matrix)
+## Rotate from VSOP ecliptic frame to J2000 equatorial frame.
 static func _vsop_rotate(ecl: Vector3) -> Vector3:
 	return Vector3(
 		ecl.x + 0.000000440360 * ecl.y - 0.000000190919 * ecl.z,
@@ -114,49 +117,39 @@ static func _vsop_rotate(ecl: Vector3) -> Vector3:
 	)
 
 
-## Compute heliocentric Earth position, then negate to get geocentric Sun in J2000 equatorial coords.
-## Warning: does not include light-travel time correction; for internal use.
+## Heliocentric Earth position in J2000 equatorial AU (without light-time correction).
 static func calc_earth(time: AstroTime.Moment) -> Vector3:
 	var t: float = time.tt / _DAYS_PER_MILLENNIUM
 
-	# Ecliptic longitude = L0 + L1*t + L2*t^2
 	var lon: float = _vsop_formula(_VSOP_LON_0, t)
 	lon += _vsop_formula(_VSOP_LON_1, t) * t
 	lon += _vsop_formula(_VSOP_LON_2, t) * t * t
 	lon = fmod(lon, TAU)
 
-	# Ecliptic latitude = B1*t (B0 has no terms)
 	var lat: float = _vsop_formula(_VSOP_LAT_1, t) * t
 
-	# Radius vector = R0 + R1*t + R2*t^2
 	var rad: float = _vsop_formula(_VSOP_RAD_0, t)
 	rad += _vsop_formula(_VSOP_RAD_1, t) * t
 	rad += _vsop_formula(_VSOP_RAD_2, t) * t * t
 
-	# Spherical -> rectangular -> rotate to J2000 equatorial
 	var ecl: Vector3 = _vsop_sphere_to_rect(lon, lat, rad)
 	return _vsop_rotate(ecl)
 
 
-## Geocentric Sun position in J2000 equatorial coordinates with iterative light-travel time correction.
-## Returns Vector3 in AU.
+## Geocentric Sun position in J2000 equatorial AU with iterative light-time correction.
 static func sun_position(time: AstroTime.Moment) -> Vector3:
-	# Iterative light-travel time correction (ported from C: CorrectLightTravel, line 5243-5277)
-	# Compute position -> measure distance -> back-calculate light-travel time -> recompute -> converge
 	var ltime: AstroTime.Moment = time
-	var pos: Vector3
-	for iter: int in 10:
-		var earth: Vector3 = calc_earth(ltime)
-		pos = -earth
+	var pos: Vector3 = Vector3.ZERO
+	for _iter: int in _LIGHT_TIME_MAX_ITERS:
+		pos = -calc_earth(ltime)
 		var dist: float = pos.length()
-		var ltime2: AstroTime.Moment = AstroTime.time_from_days(time.ut - dist / AstroTime.C_AUDAY)
-		var dt: float = absf(ltime2.tt - ltime.tt)
-		if dt < 1.0e-9:  ## Convergence threshold ~86us
+		var next_time: AstroTime.Moment = AstroTime.time_from_days(time.ut - dist / AstroTime.C_AUDAY)
+		if absf(next_time.tt - ltime.tt) < _LIGHT_TIME_TOLERANCE_DAYS:
 			break
-		ltime = ltime2
+		ltime = next_time
 	return pos
 
 
-## Sun distance in AU — without light-travel time correction.
+## Heliocentric Earth-Sun distance in AU without light-time correction.
 static func helio_distance(time: AstroTime.Moment) -> float:
 	return calc_earth(time).length()
