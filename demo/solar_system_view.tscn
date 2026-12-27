@@ -145,6 +145,7 @@ radial_segments = 192
 rings = 96
 
 [sub_resource type="ShaderMaterial" id="rings"]
+render_priority = 1
 shader = ExtResource("rings_shader")
 
 [sub_resource type="PlaneMesh" id="ring_plane"]

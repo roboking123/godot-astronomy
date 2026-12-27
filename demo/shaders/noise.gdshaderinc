@@ -1,4 +1,4 @@
-// Hash and gradient-free value noise shared by the demo shaders.
+// Hash functions and value noise shared by the demo shaders.
 
 float hash13(vec3 p) {
 	p = fract(p * 0.1031);
@@ -26,6 +26,9 @@ float value_noise(vec3 p) {
 		f.z);
 }
 
+// Turns each octave so that the noise grid never lines up with itself.
+const mat3 OCTAVE_TURN = mat3(vec3(0.00, 0.80, 0.60), vec3(-0.80, 0.36, -0.48), vec3(-0.60, -0.48, 0.64));
+
 // Returns 0..1. Octaves finer than the pixel footprint fade to their mean, which prevents shimmer.
 float fbm(vec3 p, int octaves, float footprint) {
 	float total = 0.0;
@@ -39,7 +42,7 @@ float fbm(vec3 p, int octaves, float footprint) {
 		total += amplitude * mix(0.5, value_noise(p), visible);
 		amplitude *= 0.5;
 		footprint *= 2.03;
-		p = p.yzx * 2.03 + 19.19;
+		p = OCTAVE_TURN * p * 2.03 + 19.19;
 	}
 	return total;
 }

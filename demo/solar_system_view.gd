@@ -24,6 +24,7 @@ const OVERVIEW_MIN_DISTANCE: float = 12.0
 ## Angle between the Sun and the camera as seen from the subject; keeps the night side in view.
 const CLOSEUP_PHASE_DEG: float = 52.0
 const CLOSEUP_PITCH_DEG: float = 9.0
+const SATURN_PITCH_DEG: float = 17.0
 const CLUTTER_CONE_DEG: float = 36.0
 const CLOSEST_RADII: float = 1.7
 const ZOOM_STEP: float = 1.12
@@ -176,9 +177,17 @@ func _select(body: int) -> void:
 	var subject: Vector3 = _positions[body]
 	_camera.min_distance = radius * CLOSEST_RADII
 	_camera.travel_to(
-		subject, _clearest_closeup_yaw(body), CLOSEUP_PITCH_DEG, radius * Catalog.CLOSEUP_RADII[body])
+		subject, _clearest_closeup_yaw(body), _closeup_pitch(body), radius * Catalog.CLOSEUP_RADII[body])
 	_info_panel.visible = true
 	_update_info()
+
+
+## Saturn is framed from the sunlit side of its rings, which changes every 15 years.
+func _closeup_pitch(body: int) -> float:
+	if body != Catalog.Body.SATURN:
+		return CLOSEUP_PITCH_DEG
+	var ring_north: Vector3 = _orientations[body].y
+	return -SATURN_PITCH_DEG if ring_north.dot(_positions[body]) > 0.0 else SATURN_PITCH_DEG
 
 
 ## Both sides of the Sun line show the same phase; pick the one with less behind the subject.

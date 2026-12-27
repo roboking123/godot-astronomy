@@ -30,7 +30,10 @@ void fragment() {
 
 	float streamers = fbm(outward * 4.0 + vec3(0.0, 0.0, time) - outward * height * 0.35, 4, footprint * 4.0);
 	float rays = fbm(outward * 17.0 + time * 0.7, 3, footprint * 17.0);
+	// Up close the glow would fill the view, so it dims and smooths out as the camera approaches.
+	float remoteness = smoothstep(3.6, 5.0, distance(CAMERA_POSITION_WORLD, center) / solar_radius);
 	float structure = 0.35 + 1.5 * smoothstep(0.30, 0.75, streamers) * (0.55 + 0.9 * rays);
+	structure = mix(0.75, structure, 0.25 + 0.75 * remoteness);
 
 	float inner = exp(-height * 9.0) * 0.85;
 	float middle = 0.22 * exp(-height * 2.1) * structure;
@@ -46,8 +49,5 @@ void fragment() {
 
 	vec3 color = vec3(1.0, 0.55, 0.22) * inner + vec3(1.0, 0.70, 0.42) * middle + vec3(1.0, 0.82, 0.64) * outer;
 	color += vec3(1.0, 0.24, 0.07) * prominence * 1.4;
-	// Up close the glow would fill the view, so it dims as the camera approaches.
-	float camera_radii = distance(CAMERA_POSITION_WORLD, center) / solar_radius;
-	color *= mix(0.22, 1.0, smoothstep(2.0, 9.0, camera_radii));
-	ALBEDO = color * fade * intensity;
+	ALBEDO = color * fade * intensity * mix(0.35, 1.0, remoteness);
 }

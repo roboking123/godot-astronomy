@@ -39,6 +39,6 @@ void fragment() {
 
 	vec3 color = mix(inner_color, outer_color, smoothstep(1.25, 1.85, radius));
 	color *= mix(0.68, 1.15, ringlets(radius * 1.7 + 3.0, footprint * 1.7));
-	ALBEDO = color * exposure * (brightness * sunlight + 0.004);
+	ALBEDO = color * exposure * (brightness * sunlight + 0.012);
 	ALPHA = density;
 }
