@@ -1,139 +1,431 @@
 [gd_scene format=3 uid="uid://solar001"]
 
-[ext_resource type="Script" path="res://demo/solar_system_view.gd" id="1_solar"]
+[ext_resource type="Script" path="res://demo/solar_system_view.gd" id="view"]
+[ext_resource type="Script" path="res://demo/solar_system/orbit_camera.gd" id="camera"]
+[ext_resource type="Script" path="res://demo/solar_system/body_labels.gd" id="labels"]
+[ext_resource type="Environment" path="res://demo/space_environment.tres" id="environment"]
+[ext_resource type="Theme" path="res://demo/ui/demo_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://demo/bodies/sun.tscn" id="sun"]
+[ext_resource type="PackedScene" path="res://demo/bodies/earth.tscn" id="earth"]
+[ext_resource type="PackedScene" path="res://demo/bodies/moon.tscn" id="moon"]
+[ext_resource type="Shader" path="res://demo/shaders/planet.gdshader" id="planet_shader"]
+[ext_resource type="Shader" path="res://demo/shaders/atmosphere.gdshader" id="air_shader"]
+[ext_resource type="Shader" path="res://demo/shaders/saturn_rings.gdshader" id="rings_shader"]
+[ext_resource type="Texture2D" path="res://demo/textures/mercury.jpg" id="mercury_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/venus.jpg" id="venus_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/mars.jpg" id="mars_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/jupiter.jpg" id="jupiter_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/saturn.jpg" id="saturn_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/uranus.jpg" id="uranus_map"]
+[ext_resource type="Texture2D" path="res://demo/textures/neptune.jpg" id="neptune_map"]
 
-[sub_resource type="StyleBoxFlat" id="PanelBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.75)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+[sub_resource type="SphereMesh" id="globe"]
+radius = 1.0
+height = 2.0
+radial_segments = 192
+rings = 96
 
-[sub_resource type="StyleBoxFlat" id="HelpBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
+[sub_resource type="ShaderMaterial" id="mercury"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("mercury_map")
+shader_parameter/tint = Color(1, 0.95, 0.9, 1)
+shader_parameter/exposure = 1.25
+shader_parameter/contrast = 1.35
+shader_parameter/terminator_softness = 0.005
+shader_parameter/regolith = 0.5
+shader_parameter/detail_strength = 0.4
+shader_parameter/detail_scale = 130.0
 
-[sub_resource type="StyleBoxFlat" id="TitleBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
+[sub_resource type="ShaderMaterial" id="venus"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("venus_map")
+shader_parameter/tint = Color(1, 0.98, 0.94, 1)
+shader_parameter/terminator_tint = Color(1, 0.72, 0.5, 1)
+shader_parameter/exposure = 1.05
+shader_parameter/contrast = 1.3
+shader_parameter/terminator_softness = 0.16
+shader_parameter/detail_strength = 0.1
+shader_parameter/detail_scale = 30.0
+shader_parameter/detail_stretch = 5.0
 
-[node name="SolarSystemView" type="Control"]
-layout_mode = 3
+[sub_resource type="ShaderMaterial" id="venus_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.95, 0.72, 0.42)
+shader_parameter/density = 16.0
+shader_parameter/scale_height = 0.008
+shader_parameter/shell_radius = 1.05
+shader_parameter/forward_glow = 0.6
+shader_parameter/intensity = 0.55
+
+[sub_resource type="SphereMesh" id="venus_shell"]
+radius = 1.05
+height = 2.1
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="mars"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("mars_map")
+shader_parameter/tint = Color(1, 0.96, 0.92, 1)
+shader_parameter/terminator_tint = Color(1, 0.72, 0.5, 1)
+shader_parameter/exposure = 1.3
+shader_parameter/contrast = 1.1
+shader_parameter/terminator_softness = 0.03
+shader_parameter/detail_strength = 0.35
+shader_parameter/detail_scale = 140.0
+
+[sub_resource type="ShaderMaterial" id="mars_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.62, 0.40, 0.30)
+shader_parameter/density = 7.0
+shader_parameter/scale_height = 0.006
+shader_parameter/shell_radius = 1.04
+shader_parameter/forward_glow = 0.5
+shader_parameter/intensity = 0.8
+
+[sub_resource type="SphereMesh" id="mars_shell"]
+radius = 1.04
+height = 2.08
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="jupiter"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("jupiter_map")
+shader_parameter/tint = Color(1, 0.96, 0.9, 1)
+shader_parameter/terminator_tint = Color(1, 0.72, 0.5, 1)
+shader_parameter/exposure = 1.12
+shader_parameter/contrast = 1.35
+shader_parameter/terminator_softness = 0.07
+shader_parameter/detail_strength = 0.16
+shader_parameter/detail_scale = 45.0
+shader_parameter/detail_stretch = 5.0
+
+[sub_resource type="ShaderMaterial" id="jupiter_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.75, 0.62, 0.50)
+shader_parameter/density = 7.0
+shader_parameter/scale_height = 0.004
+shader_parameter/shell_radius = 1.025
+shader_parameter/forward_glow = 0.3
+shader_parameter/intensity = 0.5
+
+[sub_resource type="SphereMesh" id="jupiter_shell"]
+radius = 1.025
+height = 2.05
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="saturn"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("saturn_map")
+shader_parameter/tint = Color(1, 0.97, 0.9, 1)
+shader_parameter/terminator_tint = Color(1, 0.72, 0.5, 1)
+shader_parameter/exposure = 1.1
+shader_parameter/contrast = 1.35
+shader_parameter/terminator_softness = 0.08
+shader_parameter/detail_strength = 0.05
+shader_parameter/detail_scale = 35.0
+shader_parameter/detail_stretch = 9.0
+shader_parameter/has_rings = true
+
+[sub_resource type="ShaderMaterial" id="saturn_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.85, 0.70, 0.48)
+shader_parameter/density = 7.0
+shader_parameter/scale_height = 0.004
+shader_parameter/shell_radius = 1.025
+shader_parameter/forward_glow = 0.3
+shader_parameter/intensity = 0.45
+
+[sub_resource type="SphereMesh" id="saturn_shell"]
+radius = 1.025
+height = 2.05
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="rings"]
+shader = ExtResource("rings_shader")
+
+[sub_resource type="PlaneMesh" id="ring_plane"]
+size = Vector2(4.6, 4.6)
+
+[sub_resource type="ShaderMaterial" id="uranus"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("uranus_map")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/terminator_tint = Color(0.6, 0.8, 1, 1)
+shader_parameter/exposure = 0.95
+shader_parameter/contrast = 1.15
+shader_parameter/terminator_softness = 0.1
+shader_parameter/detail_strength = 0.03
+shader_parameter/detail_scale = 30.0
+shader_parameter/detail_stretch = 9.0
+
+[sub_resource type="ShaderMaterial" id="uranus_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.42, 0.80, 0.95)
+shader_parameter/density = 11.0
+shader_parameter/scale_height = 0.006
+shader_parameter/shell_radius = 1.035
+shader_parameter/forward_glow = 0.3
+shader_parameter/intensity = 0.55
+
+[sub_resource type="SphereMesh" id="uranus_shell"]
+radius = 1.035
+height = 2.07
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="neptune"]
+shader = ExtResource("planet_shader")
+shader_parameter/albedo_map = ExtResource("neptune_map")
+shader_parameter/tint = Color(0.92, 0.97, 1, 1)
+shader_parameter/terminator_tint = Color(0.6, 0.8, 1, 1)
+shader_parameter/exposure = 1.25
+shader_parameter/contrast = 1.1
+shader_parameter/terminator_softness = 0.09
+shader_parameter/detail_strength = 0.1
+shader_parameter/detail_scale = 40.0
+shader_parameter/detail_stretch = 8.0
+
+[sub_resource type="ShaderMaterial" id="neptune_air"]
+shader = ExtResource("air_shader")
+shader_parameter/scatter_color = Vector3(0.22, 0.45, 1.0)
+shader_parameter/density = 14.0
+shader_parameter/scale_height = 0.006
+shader_parameter/shell_radius = 1.035
+shader_parameter/forward_glow = 0.3
+shader_parameter/intensity = 0.7
+
+[sub_resource type="SphereMesh" id="neptune_shell"]
+radius = 1.035
+height = 2.07
+radial_segments = 192
+rings = 96
+
+[node name="SolarSystemView" type="Node3D"]
+script = ExtResource("view")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("environment")
+
+[node name="OrbitCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.93969, -0.13912, 0.31245, 0, 0.91355, 0.40674, -0.34202, -0.38221, 0.85845, 73.4, 95.6, 201.7)
+fov = 40.0
+near = 0.02
+far = 3000.0
+script = ExtResource("camera")
+
+[node name="Orbits" type="Node3D" parent="."]
+
+[node name="Bodies" type="Node3D" parent="."]
+
+[node name="Sun" parent="Bodies" instance=ExtResource("sun")]
+
+[node name="Mercury" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Mercury"]
+material_override = SubResource("mercury")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Venus" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Venus"]
+material_override = SubResource("venus")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Venus"]
+material_override = SubResource("venus_air")
+cast_shadow = 0
+mesh = SubResource("venus_shell")
+
+[node name="Earth" parent="Bodies" instance=ExtResource("earth")]
+
+[node name="Moon" parent="Bodies" instance=ExtResource("moon")]
+
+[node name="Mars" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Mars"]
+material_override = SubResource("mars")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Mars"]
+material_override = SubResource("mars_air")
+cast_shadow = 0
+mesh = SubResource("mars_shell")
+
+[node name="Jupiter" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Jupiter"]
+material_override = SubResource("jupiter")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Jupiter"]
+material_override = SubResource("jupiter_air")
+cast_shadow = 0
+mesh = SubResource("jupiter_shell")
+
+[node name="Saturn" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Saturn"]
+material_override = SubResource("saturn")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Saturn"]
+material_override = SubResource("saturn_air")
+cast_shadow = 0
+mesh = SubResource("saturn_shell")
+
+[node name="Rings" type="MeshInstance3D" parent="Bodies/Saturn"]
+material_override = SubResource("rings")
+cast_shadow = 0
+mesh = SubResource("ring_plane")
+
+[node name="Uranus" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Uranus"]
+material_override = SubResource("uranus")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Uranus"]
+material_override = SubResource("uranus_air")
+cast_shadow = 0
+mesh = SubResource("uranus_shell")
+
+[node name="Neptune" type="Node3D" parent="Bodies"]
+
+[node name="Globe" type="MeshInstance3D" parent="Bodies/Neptune"]
+material_override = SubResource("neptune")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="Bodies/Neptune"]
+material_override = SubResource("neptune_air")
+cast_shadow = 0
+mesh = SubResource("neptune_shell")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="BodyLabels" type="Control" parent="UI"]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_solar")
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("labels")
 
-[node name="TitlePanel" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 280.0
-offset_bottom = 48.0
-theme_override_styles/panel = SubResource("TitleBG")
-
-[node name="TitleLabel" type="Label" parent="TitlePanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Solar System View"
-
-[node name="DatePanel" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 12.0
-offset_top = 54.0
-offset_right = 280.0
-offset_bottom = 82.0
-theme_override_styles/panel = SubResource("TitleBG")
-
-[node name="DateLabel" type="Label" parent="DatePanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
-text = "Loading..."
-
-[node name="InfoPanel" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 0.0
+[node name="Layout" type="Control" parent="UI"]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = -50.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 2
-visible = false
-theme_override_styles/panel = SubResource("PanelBG")
+mouse_filter = 2
+theme = ExtResource("theme")
 
-[node name="InfoLabel" type="RichTextLabel" parent="InfoPanel"]
+[node name="Header" type="VBoxContainer" parent="UI/Layout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 520.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="UI/Layout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Solar System View"
+
+[node name="DateLabel" type="Label" parent="UI/Layout/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(240, 0)
-bbcode_enabled = true
-text = ""
-scroll_active = false
-theme_override_font_sizes/normal_font_size = 13
+theme_override_colors/font_color = Color(0.72, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 15
 
-[node name="BackButton" type="Button" parent="."]
+[node name="SpeedLabel" type="Label" parent="UI/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="InfoPanel" type="PanelContainer" parent="UI/Layout"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -278.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 60.0
+grow_horizontal = 0
+
+[node name="InfoLabel" type="RichTextLabel" parent="UI/Layout/InfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="BackButton" type="Button" parent="UI/Layout"]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -44.0
-offset_right = 110.0
-offset_bottom = -12.0
+offset_left = 28.0
+offset_top = -58.0
+offset_right = 118.0
+offset_bottom = -24.0
 grow_vertical = 0
+focus_mode = 0
 text = "← Back"
-theme_override_font_sizes/font_size = 13
 
-[node name="HelpPanel" type="PanelContainer" parent="."]
+[node name="Footer" type="VBoxContainer" parent="UI/Layout"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -50.0
-offset_right = 300.0
-offset_bottom = -12.0
+offset_left = -380.0
+offset_top = -62.0
+offset_right = 380.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("HelpBG")
+mouse_filter = 2
+theme_override_constants/separation = 3
 
-[node name="HelpLabel" type="Label" parent="HelpPanel"]
+[node name="HelpLabel" type="Label" parent="UI/Layout/Footer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.76, 0.81, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "← → select   |   ↑ ↓ ±30 days   |   Space speed   |   R reset   |   Esc overview   |   Drag orbit   |   Scroll zoom"
 horizontal_alignment = 1
-text = "← → select  |  ↑ ↓ ±30 days  |  Space speed  |  R reset  |  ESC deselect  |  Scroll zoom"
 
-[connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]
+[node name="ScaleLabel" type="Label" parent="UI/Layout/Footer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.62, 0.74, 1)
+theme_override_font_sizes/font_size = 11
+text = "Directions are real. Sizes, distances and spin are not to scale."
+horizontal_alignment = 1
+
+[connection signal="pressed" from="UI/Layout/BackButton" to="." method="_on_back_pressed"]

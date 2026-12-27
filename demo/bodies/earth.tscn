@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://demo/shaders/earth.gdshader" id="1"]
+[ext_resource type="Shader" path="res://demo/shaders/atmosphere.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://demo/textures/earth_day.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://demo/textures/earth_night.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://demo/textures/earth_clouds.jpg" id="5"]
+
+[sub_resource type="ShaderMaterial" id="surface"]
+shader = ExtResource("1")
+shader_parameter/day_map = ExtResource("3")
+shader_parameter/night_map = ExtResource("4")
+shader_parameter/cloud_map = ExtResource("5")
+
+[sub_resource type="SphereMesh" id="globe"]
+radius = 1.0
+height = 2.0
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="air"]
+shader = ExtResource("2")
+shader_parameter/scatter_color = Vector3(0.175, 0.41, 1.0)
+shader_parameter/density = 11.0
+shader_parameter/scale_height = 0.0065
+shader_parameter/shell_radius = 1.045
+shader_parameter/forward_glow = 0.35
+shader_parameter/intensity = 0.9
+
+[sub_resource type="SphereMesh" id="shell"]
+radius = 1.05
+height = 2.1
+radial_segments = 192
+rings = 96
+
+[node name="Earth" type="Node3D"]
+
+[node name="Globe" type="MeshInstance3D" parent="."]
+material_override = SubResource("surface")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Atmosphere" type="MeshInstance3D" parent="."]
+material_override = SubResource("air")
+cast_shadow = 0
+mesh = SubResource("shell")

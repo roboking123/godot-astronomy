@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://demo/shaders/planet.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://demo/textures/moon.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://demo/textures/moon_height.jpg" id="3"]
+
+[sub_resource type="ShaderMaterial" id="surface"]
+shader = ExtResource("1")
+shader_parameter/albedo_map = ExtResource("2")
+shader_parameter/exposure = 1.1
+shader_parameter/contrast = 1.35
+shader_parameter/terminator_softness = 0.005
+shader_parameter/regolith = 0.6
+shader_parameter/detail_strength = 0.35
+shader_parameter/detail_scale = 120.0
+shader_parameter/height_map = ExtResource("3")
+shader_parameter/relief_strength = 0.045
+
+[sub_resource type="SphereMesh" id="globe"]
+radius = 1.0
+height = 2.0
+radial_segments = 192
+rings = 96
+
+[node name="Moon" type="Node3D"]
+
+[node name="Globe" type="MeshInstance3D" parent="."]
+material_override = SubResource("surface")
+cast_shadow = 0
+mesh = SubResource("globe")

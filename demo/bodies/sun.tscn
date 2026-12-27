@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://demo/shaders/sun_surface.gdshader" id="1"]
+[ext_resource type="Shader" path="res://demo/shaders/sun_corona.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="surface"]
+shader = ExtResource("1")
+
+[sub_resource type="SphereMesh" id="globe"]
+radius = 1.0
+height = 2.0
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="corona"]
+shader = ExtResource("2")
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(14, 14)
+
+[node name="Sun" type="Node3D"]
+
+[node name="Globe" type="MeshInstance3D" parent="."]
+material_override = SubResource("surface")
+cast_shadow = 0
+mesh = SubResource("globe")
+
+[node name="Corona" type="MeshInstance3D" parent="."]
+material_override = SubResource("corona")
+cast_shadow = 0
+extra_cull_margin = 60.0
+mesh = SubResource("quad")
