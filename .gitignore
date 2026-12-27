@@ -19,9 +19,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# 專案專屬
-*.import
-
 desktop.ini
 
 *.swp

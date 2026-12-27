@@ -43,7 +43,7 @@ More recipes are in [`demo/examples.gd`](demo/examples.gd). For the full API, pr
 
 ## Demos
 
-Open the project and press **F5** to choose between the solar system and the day/night cycle.
+Open the project and press **F5** to choose between a 3D solar system and a day/night cycle above a stone circle. Planet directions are real; sizes and distances are not to scale.
 
 ## Accuracy
 
@@ -55,6 +55,8 @@ Open the project and press **F5** to choose between the solar system and the day
 ## Credits
 
 Algorithms ported from [cosinekitty/astronomy](https://github.com/cosinekitty/astronomy) by Don Cross (MIT). Moon position from Jean Meeus, *Astronomical Algorithms*, chapter 47.
+
+Planet maps in the demos are public-domain NASA imagery; see [SOURCES.md](demo/textures/SOURCES.md).
 
 ## License
 
