@@ -9,7 +9,7 @@ uniform sampler2D day_map : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D night_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cloud_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 city_light_color : source_color = vec3(1.0, 0.68, 0.36);
-uniform float city_light_strength = 2.2;
+uniform float city_light_strength = 3.0;
 uniform float exposure = 1.35;
 uniform float cloud_drift_deg_per_sec = 0.12;
 
@@ -68,7 +68,7 @@ void fragment() {
 
 	float cities = sample_globe(night_map, dir).r;
 	float darkness = 1.0 - smoothstep(-0.24, -0.05, sun_height);
-	color += city_light_color * pow(cities, 1.5) * city_light_strength * darkness * (1.0 - clouds * 0.85);
-	color += (surface * vec3(0.5, 0.7, 1.0) + clouds * 0.12) * 0.006;
+	color += city_light_color * pow(cities, 2.2) * city_light_strength * darkness * (1.0 - clouds * 0.85);
+	color += (surface * vec3(0.5, 0.7, 1.0) + clouds * 0.12) * 0.012;
 	ALBEDO = color;
 }

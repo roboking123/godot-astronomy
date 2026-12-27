@@ -56,22 +56,25 @@ vec3 milky_way(vec3 dir) {
 	vec3 p = vec3(dot(dir, GALACTIC_CENTER), dot(dir, GALACTIC_NORTH), dot(dir, side));
 	float toward_center = 0.5 + 0.5 * p.x;
 	vec3 warp = vec3(fbm(p * 3.0, 4, 0.0), fbm(p * 3.0 + 31.0, 4, 0.0), fbm(p * 3.0 + 57.0, 4, 0.0)) - 0.48;
-	vec3 q = p + warp * 0.32;
+	vec3 q = p + warp * 0.15;
 
-	float latitude = p.y + warp.y * 0.10;
+	float latitude = p.y + warp.y * 0.05;
 	float width = mix(0.085, 0.17, pow(toward_center, 3.0));
 	float disk = exp(-pow(abs(latitude) / width, 1.35));
-	float bulge = exp(-(p.y * p.y * 26.0 + p.z * p.z * 9.0)) * step(0.0, p.x);
-	float clumps = 0.35 + 1.3 * smoothstep(0.25, 0.75, fbm(q * 9.0 + 5.0, 6, 0.0));
+	float bulge = exp(-(p.y * p.y * 38.0 + p.z * p.z * 9.0)) * step(0.0, p.x);
+	float clumps = 0.55 + 0.9 * smoothstep(0.22, 0.78, fbm(q * 7.0 + 5.0, 7, 0.0));
 
 	float lanes = fbm(vec3(q.x * 4.5, q.y * 13.0, q.z * 4.5) + 80.0, 6, 0.0);
-	float dust = smoothstep(0.38, 0.62, lanes) * exp(-pow(abs(latitude + 0.012) / (width * 0.62), 2.0));
+	float dust = smoothstep(0.36, 0.64, lanes) * exp(-pow(abs(latitude + 0.012) / (width * 0.62), 2.0));
 	vec3 dust_transmission = exp(-dust * vec3(2.0, 2.7, 3.6) * mix(0.55, 1.15, toward_center));
 
-	vec3 arm_color = mix(vec3(0.42, 0.52, 0.80), vec3(0.95, 0.74, 0.52), pow(toward_center, 2.0));
+	vec3 arm_color = mix(vec3(0.42, 0.52, 0.80), vec3(0.92, 0.78, 0.62), pow(toward_center, 2.0));
 	vec3 light = arm_color * disk * clumps * mix(0.22, 0.85, pow(toward_center, 1.6));
-	light += vec3(1.0, 0.76, 0.50) * bulge * 0.75;
+	light += vec3(1.0, 0.82, 0.62) * bulge * clumps * 0.42;
 	light *= dust_transmission;
+
+	// Unresolved stars give the band its grain.
+	light *= 0.72 + 0.56 * fbm(p * 60.0, 4, 0.0);
 
 	float nebula = smoothstep(0.60, 0.80, fbm(q * 13.0 + 120.0, 4, 0.0)) * disk;
 	light += vec3(0.95, 0.22, 0.32) * nebula * 0.22;

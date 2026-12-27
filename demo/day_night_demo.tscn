@@ -1,160 +1,449 @@
 [gd_scene format=3 uid="uid://ch1u30wspdxb5"]
 
-[ext_resource type="Script" uid="uid://5ddw3xalcfxx" path="res://demo/day_night_demo.gd" id="1_demo"]
-[ext_resource type="Script" uid="uid://4w302c55n707" path="res://addons/godot_astronomy/src/celestial_body.gd" id="2_celestial"]
+[ext_resource type="Script" path="res://demo/day_night_demo.gd" id="1_demo"]
+[ext_resource type="Script" path="res://addons/godot_astronomy/src/celestial_body.gd" id="2_celestial"]
+[ext_resource type="Script" path="res://demo/day_night/observer_sky.gd" id="3_sky"]
+[ext_resource type="Script" path="res://demo/day_night/grass_field.gd" id="4_grass"]
+[ext_resource type="Shader" path="res://demo/shaders/observer_sky.gdshader" id="5_sky_shader"]
+[ext_resource type="Shader" path="res://demo/shaders/ground.gdshader" id="6_ground"]
+[ext_resource type="Shader" path="res://demo/shaders/grass.gdshader" id="7_grass"]
+[ext_resource type="Shader" path="res://demo/shaders/standing_stone.gdshader" id="8_stone"]
+[ext_resource type="Texture2D" path="res://demo/textures/moon.jpg" id="9_moon"]
+[ext_resource type="Theme" path="res://demo/ui/demo_theme.tres" id="theme"]
 
-[sub_resource type="Environment" id="Environment_1"]
-background_mode = 1
-background_color = Color(0.2, 0.45, 0.85, 1)
-ambient_light_source = 1
-ambient_light_color = Color(0.6, 0.7, 0.85, 1)
-ambient_light_energy = 0.4
-tonemap_mode = 0
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("5_sky_shader")
+shader_parameter/moon_map = ExtResource("9_moon")
 
-[sub_resource type="PlaneMesh" id="BoxMesh_floor"]
-size = Vector2(2000, 2000)
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+process_mode = 3
+radiance_size = 3
 
-[sub_resource type="StandardMaterial3D" id="Mat_floor"]
-albedo_color = Color(0.35, 0.55, 0.3, 1)
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 3
+tonemap_white = 8.0
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 2.0
+glow_enabled = true
+glow_levels/1 = 0.4
+glow_levels/2 = 0.6
+glow_levels/3 = 0.8
+glow_levels/4 = 0.8
+glow_levels/5 = 0.8
+glow_levels/6 = 0.5
+glow_normalized = true
+glow_intensity = 0.7
+glow_blend_mode = 0
+glow_hdr_threshold = 1.4
+glow_hdr_scale = 1.5
+fog_enabled = true
+fog_light_energy = 1.0
+fog_density = 0.0011
+fog_aerial_perspective = 1.0
+fog_sky_affect = 0.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_cube"]
-size = Vector3(2, 2, 2)
+[sub_resource type="ShaderMaterial" id="ground_material"]
+shader = ExtResource("6_ground")
 
-[sub_resource type="StyleBoxFlat" id="PanelBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.75)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+[sub_resource type="PlaneMesh" id="ground_plane"]
+size = Vector2(2400, 2400)
+subdivide_width = 399
+subdivide_depth = 399
 
-[sub_resource type="StyleBoxFlat" id="HelpBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
+[sub_resource type="ShaderMaterial" id="grass_material"]
+shader = ExtResource("7_grass")
 
-[sub_resource type="StyleBoxFlat" id="TitleBG"]
-bg_color = Color(0.05, 0.05, 0.1, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
+[sub_resource type="ShaderMaterial" id="stone"]
+shader = ExtResource("8_stone")
 
-[node name="DayNightDemo" type="Node3D" unique_id=1136768584]
+[sub_resource type="BoxMesh" id="block"]
+subdivide_width = 14
+subdivide_height = 22
+subdivide_depth = 14
+
+[node name="DayNightDemo" type="Node3D"]
+process_priority = 1
 script = ExtResource("1_demo")
 
-[node name="CelestialBody" type="Node3D" parent="." unique_id=1357255340]
+[node name="CelestialBody" type="Node3D" parent="."]
 script = ExtResource("2_celestial")
+sun_max_energy = 2.6
+moon_max_energy = 0.4
 time_scale = 3600.0
+compute_planets = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=583197385]
-environment = SubResource("Environment_1")
+[node name="ObserverSky" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+script = ExtResource("3_sky")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=2082374957]
-transform = Transform3D(1, 0, 0, 0, 0.866, 0.5, 0, -0.5, 0.866, 0, 8, 15)
-fov = 60.0
-far = 2000.0
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-0.82885, 0.08480, 0.55301, 0.00000, 0.98845, -0.15157, -0.55947, -0.12562, -0.81927, 11.50000, 1.90000, -20.00000)
+fov = 62.0
+near = 0.1
+far = 2500.0
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=1124946071]
-mesh = SubResource("BoxMesh_floor")
-surface_material_override/0 = SubResource("Mat_floor")
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = SubResource("ground_material")
+extra_cull_margin = 200.0
+mesh = SubResource("ground_plane")
 
-[node name="Cube1" type="MeshInstance3D" parent="." unique_id=433829294]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-mesh = SubResource("BoxMesh_cube")
+[node name="Grass" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("grass_material")
+cast_shadow = 0
+script = ExtResource("4_grass")
 
-[node name="Cube2" type="MeshInstance3D" parent="." unique_id=1091304022]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.3285036, -3)
-mesh = SubResource("BoxMesh_cube")
+[node name="StoneCircle" type="Node3D" parent="."]
 
-[node name="Cube3" type="MeshInstance3D" parent="." unique_id=1138144099]
-transform = Transform3D(0.707, 0, 0.707, 0, 1, 0, -0.707, 0, 0.707, 4, 0.75, -2)
-mesh = SubResource("BoxMesh_cube")
+[node name="Upright01" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.5621, 0.0445, -0.1769, -0.0094, 4.1352, 0.0242, 0.3032, -0.1010, 0.9119, 1.6426, 1.5683, -10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
 
-[node name="UI" type="CanvasLayer" parent="." unique_id=1126910448]
+[node name="Upright02" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.6420, 0.0461, -0.4800, -0.0251, 4.2999, -0.0022, 0.8949, 0.0359, 0.8807, 4.7669, 1.6502, -9.3556)
+material_override = SubResource("stone")
+mesh = SubResource("block")
 
-[node name="TitlePanel" type="PanelContainer" parent="UI"]
-anchors_preset = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 280.0
-offset_bottom = 48.0
-theme_override_styles/panel = SubResource("TitleBG")
+[node name="Upright03" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.1726, -0.1109, -0.6037, 0.0293, 4.1199, -0.0176, 1.0771, 0.0086, 0.6576, 7.4246, 1.5607, -7.4246)
+material_override = SubResource("stone")
+mesh = SubResource("block")
 
-[node name="TitleLabel" type="Label" parent="UI/TitlePanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "3D Day/Night Cycle"
+[node name="Upright04" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.7566, -0.0949, -0.8072, 0.0346, 4.2707, -0.0127, 1.4404, -0.0528, 0.4243, 9.3556, 1.6361, -4.7669)
+material_override = SubResource("stone")
+mesh = SubResource("block")
 
-[node name="InfoPanel" type="PanelContainer" parent="UI"]
-unique_name_in_owner = true
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 0.0
+[node name="Upright05" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.2747, 0.0129, -0.9565, -0.0306, 4.2904, -0.0003, 1.5604, 0.0820, 0.1684, 10.3707, 1.6456, -1.6426)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright06" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.1906, -0.0179, -1.0294, -0.0190, 4.1933, -0.0030, 1.5741, 0.0485, -0.1247, 10.3707, 1.5968, 1.6426)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright07" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.7520, -0.0079, -0.9302, -0.0092, 3.0088, -0.0005, 1.6122, 0.0134, -0.4339, 9.3556, 1.0044, 4.7669)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Fallen1" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.5405, -0.0240, -3.7376, 0.1516, 0.9458, -0.1949, 1.8152, -0.0862, -1.0966, 8.3156, 0.4200, 8.3156)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright09" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.5487, -0.1387, -0.3851, -0.0472, 4.2214, -0.0165, 0.7524, -0.0207, -0.7936, 4.7669, 1.6119, 9.3556)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright10" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.7773, -0.0370, -0.1448, -0.0170, 4.0909, 0.0016, 0.2878, 0.0131, -0.8944, 1.6426, 1.5456, 10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright11" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.5998, -0.0506, 0.1732, -0.0219, 4.3188, -0.0074, -0.3022, -0.0445, -0.9163, -1.6426, 1.6597, 10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright12" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.6522, -0.0438, 0.4101, -0.0442, 4.1630, -0.0222, -0.8285, -0.1350, -0.8167, -4.7669, 1.5827, 9.3556)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright13" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.1738, -0.0395, 0.7009, -0.0166, 2.1612, 0.0158, -1.1474, 0.0090, -0.7173, -7.4246, 0.5808, 7.4246)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright15" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.3037, 0.1161, 0.8449, 0.0473, 4.1199, -0.0204, -1.7061, 0.0935, -0.1510, -10.3707, 1.5613, 1.6426)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright16" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.3436, 0.1046, 0.8398, 0.0319, 4.2541, -0.0239, -1.9029, 0.0903, 0.1512, -10.3707, 1.6282, -1.6426)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright17" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.8202, -0.0140, 0.8815, -0.0357, 4.1775, 0.0121, -1.7437, -0.0920, 0.4144, -9.3556, 1.5893, -4.7669)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright18" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.0809, 0.0517, 0.6845, -0.0472, 4.1846, 0.0094, -1.1849, -0.1196, 0.6240, -7.4246, 1.5933, -7.4246)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright19" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.4512, 0.0660, 0.4447, -0.0391, 4.0892, 0.0127, -0.7140, -0.0898, 0.9031, -4.7669, 1.5454, -9.3556)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Upright20" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.7084, 0.0723, 0.1005, -0.0342, 4.3132, 0.0238, -0.1930, -0.1241, 0.8856, -1.6426, 1.6578, -10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel01" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(3.1896, 0.0062, -0.3209, -0.0282, 0.7800, 0.0000, 1.0239, 0.0020, 0.9998, 3.2047, 4.0300, -9.8631)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel02" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(2.6920, 0.0001, -0.6249, -0.0008, 0.7800, 0.0000, 1.9939, 0.0001, 0.8438, 6.0958, 4.0300, -8.3901)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel04" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.0191, -0.0028, -1.0002, 0.0400, 0.7799, 0.0000, 3.1910, -0.0089, 0.3195, 9.8631, 4.0300, -3.2047)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel05" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.0253, 0.0000, -1.0500, 0.0024, 0.7800, 0.0000, 3.3499, -0.0005, -0.0079, 10.3707, 4.0300, -0.0000)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel09" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-3.1803, -0.0016, -0.3299, -0.0073, 0.7800, 0.0000, 1.0526, 0.0005, -0.9968, 3.2047, 4.0300, 9.8631)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel10" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-3.3498, -0.0004, -0.0102, -0.0018, 0.7800, 0.0000, 0.0327, 0.0000, -1.0500, 0.0000, 4.0300, 10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel11" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-3.1806, -0.0016, 0.3296, -0.0072, 0.7800, 0.0000, -1.0516, -0.0005, -0.9969, -3.2047, 4.0300, 9.8631)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel15" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.0310, 0.0000, 1.0500, -0.0063, 0.7800, 0.0000, -3.3499, -0.0015, 0.0097, -10.3707, 4.0300, 0.0000)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel16" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.0512, -0.0023, 0.9970, 0.0313, 0.7800, 0.0000, -3.1807, 0.0069, 0.3295, -9.8631, 4.0300, -3.2047)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel19" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(3.1791, 0.0000, 0.3311, -0.0001, 0.7800, 0.0000, -1.0563, -0.0000, 0.9964, -3.2047, 4.0300, -9.8631)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Lintel20" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(3.3498, 0.0046, -0.0098, -0.0197, 0.7800, 0.0000, 0.0314, 0.0000, 1.0500, -0.0000, 4.0300, -10.3707)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon1A" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.6714, -0.0876, 0.9530, -0.0172, 5.7993, 0.0123, -1.4522, -0.0281, -0.4407, -4.5291, 2.4000, 3.4885)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon1B" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-0.7431, -0.1220, 0.9296, -0.0287, 5.7985, 0.0150, -1.4167, -0.0535, -0.4879, -5.5374, 2.4000, 1.4213)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="TrilithonLintel1" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.8411, 0.0035, 1.0786, 0.0360, 0.9200, 0.0000, -3.7748, 0.0071, -0.5260, -5.0332, 5.7000, 2.4549)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon2A" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.5403, 0.0085, 0.2841, -0.0062, 5.3989, -0.0206, -0.4329, -0.1077, -1.0106, -0.4381, 2.2000, 5.7000)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon2B" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.5512, 0.0691, 0.2569, 0.0186, 5.3995, -0.0065, -0.3916, -0.0169, -1.0181, -2.6490, 2.2000, 5.0661)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="TrilithonLintel2" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-4.0373, 0.0043, 0.3308, 0.0206, 0.9200, 0.0000, -1.1577, 0.0012, -1.1535, -1.5436, 5.3000, 5.3831)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon3A" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.6003, -0.0581, 0.9732, -0.0185, 5.3989, 0.0171, -1.4830, -0.0909, 0.3937, -5.6230, 2.2000, -1.0315)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon3B" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.5551, 0.0492, 0.9847, 0.0272, 5.3985, -0.0168, -1.5004, 0.1159, 0.3640, -4.7614, 2.2000, -3.1641)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="TrilithonLintel3" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.5733, 0.0011, 1.1126, -0.0137, 0.9200, 0.0000, -3.8942, -0.0028, 0.4495, -5.1922, 5.3000, -2.0978)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon4A" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.3755, -0.0061, -0.5363, 0.0091, 4.9996, -0.0126, 0.8172, -0.0661, -0.9026, 3.7959, 2.0000, 4.2747)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon4B" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(-1.3650, 0.0235, -0.5477, 0.0099, 4.9999, -0.0012, 0.8346, -0.0209, -0.8958, 1.8041, 2.0000, 5.4247)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon5A" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.4741, -0.0959, 0.4078, 0.0271, 4.9991, 0.0097, -0.6215, -0.0099, 0.9675, -3.1641, 2.0000, -4.7614)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Trilithon5B" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.4602, -0.1207, 0.4285, 0.0301, 4.9984, 0.0179, -0.6535, -0.0392, 0.9584, -1.0315, 2.0000, -5.6230)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="TrilithonLintel5" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(3.8940, -0.0079, 0.4495, 0.0388, 0.9200, 0.0000, -1.5733, 0.0032, 1.1126, -2.0978, 4.9000, -5.1922)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="HeelStone" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(0.9514, -0.5951, -1.5170, 0.1092, 4.5612, -0.2035, 1.9806, 0.0345, 0.7399, 21.5711, 1.9000, -10.5209)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="Altar" type="MeshInstance3D" parent="StoneCircle"]
+transform = Transform3D(1.7535, 0.0000, -0.9887, 0.0000, 0.6000, 0.0000, 3.5952, 0.0000, 0.4822, -1.7976, 0.1800, 0.8767)
+material_override = SubResource("stone")
+mesh = SubResource("block")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Layout" type="Control" parent="UI"]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = -50.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("PanelBG")
+mouse_filter = 2
+theme = ExtResource("theme")
 
-[node name="InfoLabel" type="RichTextLabel" parent="UI/InfoPanel"]
+[node name="Header" type="PanelContainer" parent="UI/Layout"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 60.0
+offset_bottom = 60.0
+
+[node name="Rows" type="VBoxContainer" parent="UI/Layout/Header"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="UI/Layout/Header/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "3D Day/Night Cycle"
+
+[node name="DateLabel" type="Label" parent="UI/Layout/Header/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-bbcode_enabled = true
-text = ""
-scroll_active = false
-theme_override_font_sizes/normal_font_size = 13
+theme_override_colors/font_color = Color(0.72, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 15
 
-[node name="BackButton" type="Button" parent="UI"]
+[node name="SpeedLabel" type="Label" parent="UI/Layout/Header/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="InfoPanel" type="PanelContainer" parent="UI/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -278.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 60.0
+grow_horizontal = 0
+
+[node name="InfoLabel" type="RichTextLabel" parent="UI/Layout/InfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="BackButton" type="Button" parent="UI/Layout"]
+layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -44.0
-offset_right = 110.0
-offset_bottom = -12.0
+offset_left = 28.0
+offset_top = -58.0
+offset_right = 118.0
+offset_bottom = -24.0
 grow_vertical = 0
+focus_mode = 0
 text = "← Back"
-theme_override_font_sizes/font_size = 13
 
-[node name="HelpPanel" type="PanelContainer" parent="UI"]
+[node name="Footer" type="PanelContainer" parent="UI/Layout"]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -320.0
-offset_top = -50.0
-offset_right = 320.0
-offset_bottom = -12.0
+offset_left = -20.0
+offset_top = -58.0
+offset_right = 20.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("HelpBG")
 
-[node name="HelpLabel" type="Label" parent="UI/HelpPanel"]
-unique_name_in_owner = true
+[node name="Rows" type="VBoxContainer" parent="UI/Layout/Footer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
-theme_override_font_sizes/font_size = 11
-horizontal_alignment = 1
-text = ""
+theme_override_constants/separation = 2
 
-[connection signal="pressed" from="UI/BackButton" to="." method="_on_back_pressed"]
+[node name="HelpLabel" type="Label" parent="UI/Layout/Footer/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.81, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "← → ±1 hour   |   ↑ ↓ ±1 day   |   Space pause   |   1-5 speed   |   R reset   |   WASD + QE move   |   Drag look"
+horizontal_alignment = 1
+
+[node name="EventLabel" type="Label" parent="UI/Layout"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 40.0
+offset_right = 150.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.62, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[connection signal="pressed" from="UI/Layout/BackButton" to="." method="_on_back_pressed"]

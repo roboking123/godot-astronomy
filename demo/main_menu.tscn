@@ -1,6 +1,36 @@
-[gd_scene load_steps=2 format=3 uid="uid://menu001"]
+[gd_scene format=3 uid="uid://menu001"]
 
 [ext_resource type="Script" path="res://demo/main_menu.gd" id="1_menu"]
+[ext_resource type="Environment" path="res://demo/space_environment.tres" id="2_environment"]
+[ext_resource type="Shader" path="res://demo/shaders/sun_surface.gdshader" id="3_sun"]
+[ext_resource type="Shader" path="res://demo/shaders/sun_corona.gdshader" id="6_corona"]
+[ext_resource type="PackedScene" path="res://demo/bodies/earth.tscn" id="4_earth"]
+[ext_resource type="Theme" path="res://demo/ui/demo_theme.tres" id="5_theme"]
+
+[sub_resource type="ShaderMaterial" id="sun_material"]
+shader = ExtResource("3_sun")
+shader_parameter/brightness = 16.0
+
+[sub_resource type="SphereMesh" id="sun_mesh"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="ShaderMaterial" id="corona_material"]
+shader = ExtResource("6_corona")
+shader_parameter/intensity = 4.0
+shader_parameter/reach = 24.0
+
+[sub_resource type="QuadMesh" id="corona_mesh"]
+size = Vector2(48, 48)
+
+[sub_resource type="Gradient" id="shade_colors"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.004, 0.008, 0.02, 0.6, 0.004, 0.008, 0.02, 0)
+
+[sub_resource type="GradientTexture2D" id="shade"]
+gradient = SubResource("shade_colors")
+width = 256
+height = 4
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -9,83 +39,115 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("5_theme")
 script = ExtResource("1_menu")
 
-[node name="BG" type="ColorRect" parent="."]
+[node name="Backdrop" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Backdrop"]
+environment = ExtResource("2_environment")
+
+[node name="Camera3D" type="Camera3D" parent="Backdrop"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.61286, -9.88489, 59.06976)
+fov = 45.0
+near = 0.05
+far = 500.0
+
+[node name="Sun" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(0.80000, 0.00000, 0.00000, 0.00000, 0.80000, 0.00000, 0.00000, 0.00000, 0.80000, 0.00000, 0.00000, 0.00000)
+material_override = SubResource("sun_material")
+cast_shadow = 0
+mesh = SubResource("sun_mesh")
+
+[node name="Corona" type="MeshInstance3D" parent="Backdrop/Sun"]
+material_override = SubResource("corona_material")
+cast_shadow = 0
+extra_cull_margin = 60.0
+mesh = SubResource("corona_mesh")
+
+[node name="Earth" parent="Backdrop" instance=ExtResource("4_earth")]
+unique_name_in_owner = true
+transform = Transform3D(0.28755, 0.30631, -0.90746, -0.45345, 0.87810, 0.15271, 0.84362, 0.36758, 0.39140, -2.90939, -10.47579, 57.13700)
+
+[node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
+anchors_preset = 9
+anchor_right = 0.55
 anchor_bottom = 1.0
-grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.06, 0.12, 1)
+mouse_filter = 2
+texture = SubResource("shade")
+expand_mode = 1
 
-[node name="Center" type="VBoxContainer" parent="."]
+[node name="Menu" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
+anchors_preset = 4
 anchor_top = 0.5
-anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -160.0
-offset_right = 200.0
-offset_bottom = 160.0
-grow_horizontal = 2
+offset_left = 88.0
+offset_right = 448.0
 grow_vertical = 2
-theme_override_constants/separation = 20
-alignment = 1
+theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="Center"]
+[node name="Title" type="Label" parent="Menu"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 44
 text = "Godot Astronomy"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
 
-[node name="Subtitle" type="Label" parent="Center"]
+[node name="Subtitle" type="Label" parent="Menu"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.8, 0.94, 1)
+theme_override_font_sizes/font_size = 15
 text = "Precise astronomical calculations for Godot 4.6+"
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 1)
-theme_override_font_sizes/font_size = 14
 
-[node name="Spacer" type="Control" parent="Center"]
+[node name="Spacer" type="Control" parent="Menu"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-custom_minimum_size = Vector2(0, 10)
 
-[node name="DayNightBtn" type="Button" parent="Center"]
-layout_mode = 2
+[node name="SolarSystemBtn" type="Button" parent="Menu"]
 custom_minimum_size = Vector2(0, 48)
-text = "3D Day/Night Cycle"
-theme_override_font_sizes/font_size = 16
-
-[node name="DayNightDesc" type="Label" parent="Center"]
 layout_mode = 2
-text = "Real-time sun, moon, and planets with Rayleigh sky color"
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.5, 0.5, 0.6, 1)
-theme_override_font_sizes/font_size = 11
-
-[node name="SolarSystemBtn" type="Button" parent="Center"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
+theme_override_font_sizes/font_size = 17
 text = "Solar System View"
-theme_override_font_sizes/font_size = 16
+alignment = 0
 
-[node name="SolarSystemDesc" type="Label" parent="Center"]
+[node name="SolarSystemDesc" type="Label" parent="Menu"]
 layout_mode = 2
-text = "Top-down ecliptic plane with real VSOP87 orbits"
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.5, 0.5, 0.6, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.64, 0.7, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "Planets on their real VSOP87 orbits, in 3D"
 
-
-[node name="Version" type="Label" parent="Center"]
+[node name="Gap" type="Control" parent="Menu"]
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
-text = "v0.1.0 — MIT License"
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.35, 0.35, 0.45, 1)
-theme_override_font_sizes/font_size = 11
 
-[connection signal="pressed" from="Center/DayNightBtn" to="." method="_on_day_night_pressed"]
-[connection signal="pressed" from="Center/SolarSystemBtn" to="." method="_on_solar_system_pressed"]
+[node name="DayNightBtn" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "3D Day/Night Cycle"
+alignment = 0
+
+[node name="DayNightDesc" type="Label" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.7, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "The real sky above a stone circle, from sunrise to starlight"
+
+[node name="Version" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 88.0
+offset_top = -52.0
+offset_right = 400.0
+offset_bottom = -30.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.5, 0.56, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "v0.1.0 · MIT License"
+
+[connection signal="pressed" from="Menu/SolarSystemBtn" to="." method="_on_solar_system_pressed"]
+[connection signal="pressed" from="Menu/DayNightBtn" to="." method="_on_day_night_pressed"]
