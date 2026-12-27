@@ -29,7 +29,7 @@ rings = 96
 shader = ExtResource("planet_shader")
 shader_parameter/albedo_map = ExtResource("mercury_map")
 shader_parameter/tint = Color(1, 0.95, 0.9, 1)
-shader_parameter/exposure = 1.25
+shader_parameter/exposure = 1.7
 shader_parameter/contrast = 1.35
 shader_parameter/terminator_softness = 0.005
 shader_parameter/regolith = 0.5
@@ -41,8 +41,8 @@ shader = ExtResource("planet_shader")
 shader_parameter/albedo_map = ExtResource("venus_map")
 shader_parameter/tint = Color(1, 0.98, 0.94, 1)
 shader_parameter/terminator_tint = Color(1, 0.72, 0.5, 1)
-shader_parameter/exposure = 1.05
-shader_parameter/contrast = 1.3
+shader_parameter/exposure = 1.0
+shader_parameter/contrast = 0.95
 shader_parameter/terminator_softness = 0.16
 shader_parameter/detail_strength = 0.1
 shader_parameter/detail_scale = 30.0
@@ -334,28 +334,30 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("theme")
 
-[node name="Header" type="VBoxContainer" parent="UI/Layout"]
+[node name="Header" type="PanelContainer" parent="UI/Layout"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 28.0
 offset_top = 24.0
-offset_right = 520.0
-offset_bottom = 104.0
-mouse_filter = 2
+offset_right = 60.0
+offset_bottom = 60.0
+
+[node name="Rows" type="VBoxContainer" parent="UI/Layout/Header"]
+layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="TitleLabel" type="Label" parent="UI/Layout/Header"]
+[node name="TitleLabel" type="Label" parent="UI/Layout/Header/Rows"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Solar System View"
 
-[node name="DateLabel" type="Label" parent="UI/Layout/Header"]
+[node name="DateLabel" type="Label" parent="UI/Layout/Header/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.82, 1, 1)
 theme_override_font_sizes/font_size = 15
 
-[node name="SpeedLabel" type="Label" parent="UI/Layout/Header"]
+[node name="SpeedLabel" type="Label" parent="UI/Layout/Header/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 1)
@@ -397,7 +399,7 @@ grow_vertical = 0
 focus_mode = 0
 text = "← Back"
 
-[node name="Footer" type="VBoxContainer" parent="UI/Layout"]
+[node name="Footer" type="PanelContainer" parent="UI/Layout"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
@@ -405,23 +407,25 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -380.0
-offset_top = -62.0
-offset_right = 380.0
+offset_left = -20.0
+offset_top = -58.0
+offset_right = 20.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 3
 
-[node name="HelpLabel" type="Label" parent="UI/Layout/Footer"]
+[node name="Rows" type="VBoxContainer" parent="UI/Layout/Footer"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="HelpLabel" type="Label" parent="UI/Layout/Footer/Rows"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.81, 0.9, 1)
 theme_override_font_sizes/font_size = 12
 text = "← → select   |   ↑ ↓ ±30 days   |   Space speed   |   R reset   |   Esc overview   |   Drag orbit   |   Scroll zoom"
 horizontal_alignment = 1
 
-[node name="ScaleLabel" type="Label" parent="UI/Layout/Footer"]
+[node name="ScaleLabel" type="Label" parent="UI/Layout/Footer/Rows"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.62, 0.74, 1)
 theme_override_font_sizes/font_size = 11

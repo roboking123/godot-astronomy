@@ -24,7 +24,8 @@ const OVERVIEW_MIN_DISTANCE: float = 12.0
 ## Angle between the Sun and the camera as seen from the subject; keeps the night side in view.
 const CLOSEUP_PHASE_DEG: float = 52.0
 const CLOSEUP_PITCH_DEG: float = 9.0
-const CLOSEST_RADII: float = 1.35
+const CLUTTER_CONE_DEG: float = 36.0
+const CLOSEST_RADII: float = 1.7
 const ZOOM_STEP: float = 1.12
 ## Orbit lines step back in close-ups so that they do not compete with the body.
 const CLOSEUP_ORBIT_BRIGHTNESS: float = 0.22
@@ -175,10 +176,28 @@ func _select(body: int) -> void:
 	var subject: Vector3 = _positions[body]
 	_camera.min_distance = radius * CLOSEST_RADII
 	_camera.travel_to(
-		subject, OrbitCamera.sun_yaw_from(subject) + CLOSEUP_PHASE_DEG, CLOSEUP_PITCH_DEG,
-		radius * Catalog.CLOSEUP_RADII[body])
+		subject, _clearest_closeup_yaw(body), CLOSEUP_PITCH_DEG, radius * Catalog.CLOSEUP_RADII[body])
 	_info_panel.visible = true
 	_update_info()
+
+
+## Both sides of the Sun line show the same phase; pick the one with less behind the subject.
+func _clearest_closeup_yaw(body: int) -> float:
+	var sun_yaw_deg: float = OrbitCamera.sun_yaw_from(_positions[body])
+	var best_yaw_deg: float = sun_yaw_deg + CLOSEUP_PHASE_DEG
+	var least_clutter: float = INF
+	for side: float in [1.0, -1.0]:
+		var yaw_deg: float = sun_yaw_deg + side * CLOSEUP_PHASE_DEG
+		var view_direction: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(yaw_deg))
+		var clutter: float = 0.0
+		for other: int in Catalog.BODY_COUNT:
+			var offset: Vector3 = _positions[other] - _positions[body]
+			if other != body and view_direction.angle_to(offset) < deg_to_rad(CLUTTER_CONE_DEG):
+				clutter += Catalog.DISPLAY_RADII[other] / offset.length()
+		if clutter < least_clutter:
+			least_clutter = clutter
+			best_yaw_deg = yaw_deg
+	return best_yaw_deg
 
 
 func _deselect() -> void:

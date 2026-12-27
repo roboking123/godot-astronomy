@@ -4,7 +4,7 @@
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("1")
-shader_parameter/star_brightness = 1.0
+shader_parameter/star_brightness = 1.5
 shader_parameter/milky_way_brightness = 0.36
 
 [sub_resource type="Sky" id="sky"]

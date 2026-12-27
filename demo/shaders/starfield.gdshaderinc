@@ -37,7 +37,7 @@ vec3 star_layer(vec3 dir, float cells, float fill, float pixel_angle, float laye
 	float spread = max(pixel_angle * 0.62, 0.00022);
 	float distance_angle = length(offset) * cell_angle;
 	float profile = exp(-distance_angle * distance_angle / (spread * spread));
-	float magnitude = 0.3 + pow(seed.z, 7.0) * 6.0;
+	float magnitude = 0.10 + 0.35 * seed.z * seed.z + pow(seed.z, 14.0) * 7.0;
 	return star_color(traits.y) * profile * magnitude;
 }
 

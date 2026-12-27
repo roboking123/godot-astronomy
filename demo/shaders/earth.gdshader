@@ -9,7 +9,7 @@ uniform sampler2D day_map : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D night_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cloud_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 city_light_color : source_color = vec3(1.0, 0.68, 0.36);
-uniform float city_light_strength = 3.0;
+uniform float city_light_strength = 2.2;
 uniform float exposure = 1.35;
 uniform float cloud_drift_deg_per_sec = 0.12;
 
@@ -58,16 +58,16 @@ void fragment() {
 	vec3 half_vector = normalize(to_sun + to_camera);
 	float glint_angle = max(dot(normal, half_vector), 0.0);
 	float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(to_camera, half_vector), 0.0), 5.0);
-	float glint = (pow(glint_angle, 55.0) * 2.2 + pow(glint_angle, 420.0) * 9.0) * (0.35 + fresnel * 6.0);
+	float glint = (pow(glint_angle, 38.0) * 1.3 + pow(glint_angle, 260.0) * 2.6) * (0.35 + fresnel * 6.0);
 
 	vec3 lit = surface * light * (1.0 - 0.62 * cloud_shadow * smoothstep(0.0, 0.25, sun_height));
-	lit += vec3(1.0, 0.92, 0.78) * glint * ocean * daylight * 0.16;
+	lit += vec3(1.0, 0.92, 0.78) * glint * ocean * daylight * 0.11;
 	float cloud_relief = clamp(1.0 + (clouds - cloud_toward_sun) * 0.9, 0.55, 1.35);
 	vec3 cloud_light = vec3(0.92, 0.95, 1.0) * light * cloud_relief;
 	vec3 color = mix(lit, cloud_light, clouds * 0.94) * sunset * exposure;
 
 	float cities = sample_globe(night_map, dir).r;
-	float darkness = 1.0 - smoothstep(-0.16, 0.02, sun_height);
+	float darkness = 1.0 - smoothstep(-0.24, -0.05, sun_height);
 	color += city_light_color * pow(cities, 1.5) * city_light_strength * darkness * (1.0 - clouds * 0.85);
 	color += (surface * vec3(0.5, 0.7, 1.0) + clouds * 0.12) * 0.006;
 	ALBEDO = color;

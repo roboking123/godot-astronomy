@@ -46,5 +46,8 @@ void fragment() {
 
 	vec3 color = vec3(1.0, 0.55, 0.22) * inner + vec3(1.0, 0.70, 0.42) * middle + vec3(1.0, 0.82, 0.64) * outer;
 	color += vec3(1.0, 0.24, 0.07) * prominence * 1.4;
+	// Up close the glow would fill the view, so it dims as the camera approaches.
+	float camera_radii = distance(CAMERA_POSITION_WORLD, center) / solar_radius;
+	color *= mix(0.22, 1.0, smoothstep(2.0, 9.0, camera_radii));
 	ALBEDO = color * fade * intensity;
 }

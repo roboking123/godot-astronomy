@@ -7,7 +7,7 @@
 [sub_resource type="ShaderMaterial" id="surface"]
 shader = ExtResource("1")
 shader_parameter/albedo_map = ExtResource("2")
-shader_parameter/exposure = 1.1
+shader_parameter/exposure = 1.6
 shader_parameter/contrast = 1.35
 shader_parameter/terminator_softness = 0.005
 shader_parameter/regolith = 0.6
