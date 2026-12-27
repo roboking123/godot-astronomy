@@ -16,7 +16,6 @@ __pycache__/
 
 # 編輯器、工具與系統
 .vscode/
-.claude/worktrees/
 .DS_Store
 Thumbs.db
 
